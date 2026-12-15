@@ -43,7 +43,7 @@ Serve the folder, for example `npx --yes http-server -p 8090 -c-1` in this folde
 - [ ] Share the link with family and friends
 
 ## Current Status
-> **2026-12-15:** Live at https://lunchtime-games.netlify.app with all three games connected and players and stats online in Supabase. Next: share the link, and decide whether to bring the stand-alone Lunar Lander's old pilot records across.
+> **2026-12-15:** Live at https://lunchtime-games.netlify.app with all three games connected and players and stats online in Supabase. Next: share the link with family and friends. (Larry decided not to bring the stand-alone Lunar Lander's old pilot records across.)
 
 ## Notes for Claude
 - Check this file at the start of every session, and update the checklist and "Current Status" as work progresses.
