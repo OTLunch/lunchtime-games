@@ -1,0 +1,5 @@
+# Netlify settings: the site is plain files, so there's nothing to build.
+# Netlify serves this whole folder as it is.
+[build]
+  publish = "."
+  command = ""
