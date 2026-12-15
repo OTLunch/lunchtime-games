@@ -1,0 +1,50 @@
+# Lunchtime Games — Project Context
+
+## Who is this for?
+Built by Larry with Claude. Kevin (his son, experienced with game development) advises; defer to Kevin on architecture decisions. Keep explanations beginner-friendly and avoid jargon unless it is explained. Larry often speaks his requests by voice, so messages may contain stray dictation.
+
+## Project Goal
+One website where a player signs in once with a username, then uses tabs to play Solitaire, Lunar Lander or Tank Wars. Usernames are unique, ignoring upper/lower case. Every game records its stats under the signed-in player. See `PLAN.md` for the plan Larry is checking with Kevin.
+
+## Files
+| File | What it does |
+|---|---|
+| `index.html`, `hub.css`, `hub.js` | The hub: sign-in screen, game tabs, "Playing as" name. Each game opens in its own frame (iframe) the first time its tab is clicked. |
+| `shared/players.js` | The one place players and stats are saved (`LunchtimePlayers`). **Online in Supabase since 2026-12-15** (tables `lunchtime_players` and `lunchtime_stats`, in the same project as Solitaire and Tank Wars). Pages must load the supabase-js library before it. Only who is signed in stays in the browser. The first time a browser connects, it copies that browser's old local players online once (`lunchtime.copiedOnline`). |
+| `supabase-setup.sql` | Makes the two online tables and their rules (anyone can read, add players and save stats; nobody can delete). Larry ran it on 2026-12-15; it also copied Solitaire's 4 player names into `lunchtime_players`. |
+| `games/lunar-lander/` | Copy of Lunar Lander (taken 2026-12-15 from the Lunar Lander folder, including its uncommitted changes). **Connected:** its `pilots.js` saves under game id `lunar-lander`. |
+| `games/solitaire/` | Copy of Solitaire (from its folder, 2026-12-15). **Connected (2026-12-15, Larry's choice):** plays as the hub's signed-in player, but its stats still live **online in Supabase's `players` table**, the same live records the stand-alone Solitaire site uses (matched by name, ignoring case; `%` and `_` escaped in the lookup). Picking a name on its own player screen (when nobody is signed in) also signs that player in to the hub (`joinLunchtimePlayer()`). If the online lookup fails, `statsUnavailable` stops any save, so a record is never overwritten with zeros. **Testing: never let a test win or start a New Game against the real database; swap `dbSavePlayer` for a stand-in first.** |
+| `games/tank-wars/` | Copy of Tank Wars (2026-12-15). **Connected (2026-12-15):** `stats.js` saves each finished battle under game id `tank-wars` (`saveResult()` in `game.js`, called from `showGameOver()`, once per battle) and draws the 🏆 Top Players screen (Top 5 lists and an All Players table), opened from the menu and game over screens. Counts: battles, wins, losses, ties; per computer level 1–5; 2 Players (the signed-in player is the left tank, shown with their name); Online; toughest computer level beaten. Opened on its own with nobody signed in, it saves nothing. |
+
+## How the pieces talk
+- Online (Supabase): `lunchtime_players` (id, name; unique ignoring case) and `lunchtime_stats` (player_id, game, stats as JSON). Solitaire's stats stay in its own `players` table.
+- In the browser: `lunchtime.currentPlayer`, `lunchtime.lastTab`, `lunchtime.copiedOnline`, and `lunchtime.players` (the old local records, kept only as a backup).
+- A game reads the signed-in player with `LunchtimePlayers.current()` and saves with `LunchtimePlayers.updateStats(gameId, name, change)`.
+- A game's own Switch button sends `{ type: 'switch-player' }` to the hub with `postMessage`; the hub shows its sign-in and reloads the open games.
+- Opened directly (not in the hub), Lunar Lander still works and shows its own pilot screen.
+
+## Running it locally
+Serve the folder, for example `npx --yes http-server -p 8090 -c-1` in this folder, then open http://localhost:8090. Port 8090 keeps its saved data apart from Lunar Lander's own on 8080. Opening `index.html` by double-click hasn't been tested.
+
+## Phases
+### Phase 1 — Local hub (current)
+- [x] Look at how the three games are built
+- [x] Write the plan (`PLAN.md`)
+- [ ] Kevin agrees the plan
+- [x] Hub page with sign-in and the three game tabs
+- [x] Connect Lunar Lander
+- [x] Connect Solitaire (stats stay in the online Supabase records)
+- [x] Add stats and a Top Players board to Tank Wars (Kevin OK with the stats list)
+
+### Phase 2 — Online players and hosting
+- [x] Move `shared/players.js` to Supabase (Solitaire's player names copied across)
+- [ ] GitHub repository and one Netlify site
+
+## Current Status
+> **2026-12-15:** Hub working locally. All three games are connected, and players and stats are online in Supabase. Next: GitHub repository and one Netlify site.
+
+## Notes for Claude
+- Check this file at the start of every session, and update the checklist and "Current Status" as work progresses.
+- The data is live and shared with family: **tests must not add players or change stats in Supabase** (there is no delete, so test rows can't be removed). Test with reads, duplicate-name checks and re-saving stats unchanged, or swap the save step for a stand-in. Never send deletes to test the rules.
+- Larry may be playing in the shared browser pane: back up any browser data before a test that changes it, and put it back afterward.
+- Game work now happens in `games/`; the original game folders stay as they were.

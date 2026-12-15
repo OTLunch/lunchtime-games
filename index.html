@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lunchtime Games</title>
+    <link rel="stylesheet" href="hub.css">
+</head>
+<body>
+    <header id="hub-bar">
+        <h1>🥪 Lunchtime Games</h1>
+        <nav id="game-tabs">
+            <button class="game-tab" data-game="solitaire" type="button">🃏 Solitaire</button>
+            <button class="game-tab" data-game="lunar-lander" type="button">🌙 Lunar Lander</button>
+            <button class="game-tab" data-game="tank-wars" type="button">💥 Tank Wars</button>
+        </nav>
+        <div id="player-box">
+            <span class="label">Playing as</span>
+            <strong id="player-name">—</strong>
+            <button id="switch-player-btn" type="button">Switch</button>
+        </div>
+    </header>
+
+    <!-- Each game opens here, in its own frame, the first time its tab is clicked -->
+    <main id="game-area"></main>
+
+    <!-- Sign-in screen -->
+    <div id="sign-in" class="overlay hidden">
+        <div class="panel">
+            <h2>👋 Who's playing?</h2>
+            <form id="new-player-form">
+                <label for="new-player-input">New player — type your name:</label>
+                <div class="form-row">
+                    <input id="new-player-input" type="text" maxlength="20" autocomplete="off" placeholder="Your name">
+                    <button type="submit">Start</button>
+                </div>
+                <p id="sign-in-error" class="error"></p>
+            </form>
+            <div id="returning-players">
+                <p>Played before? Pick your name:</p>
+                <div id="player-list"></div>
+            </div>
+            <button id="cancel-sign-in" type="button" class="link-button hidden">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Supabase: the online database that keeps players and stats -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="shared/players.js"></script>
+    <script src="hub.js"></script>
+</body>
+</html>

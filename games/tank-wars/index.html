@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tank Wars</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <div id="stage">
+      <canvas id="game" width="1000" height="560"></canvas>
+
+      <!-- Start menu -->
+      <div id="menu" class="overlay">
+        <h1>TANK WARS</h1>
+        <p class="tagline">Aim. Fire. Mind the wind.</p>
+        <p id="playing-as" class="playing-as"></p>
+        <div class="menu-buttons">
+          <button class="big-btn" id="one-player-btn">1 Player <small>vs Computer</small></button>
+          <button class="big-btn" data-mode="2p">2 Players <small>take turns</small></button>
+          <button class="big-btn online" id="online-btn">Online <small>two computers</small></button>
+        </div>
+        <button class="big-btn secondary scores-btn">🏆 Top Players</button>
+        <div class="howto">
+          <p><b>◀ ▶</b> or <b>Left / Right arrows</b> to tilt your barrel</p>
+          <p><b>▼ ▲</b> or <b>Up / Down arrows</b> to change power</p>
+          <p><b>FIRE</b> or <b>Spacebar</b> to shoot</p>
+          <p>Hold <b>Shift</b> with the arrow keys for bigger steps</p>
+          <p><b>Move ⇠ ⇢</b> or <b>A / D</b> to drive one tank length instead of firing</p>
+          <p>Pick a weapon from the <b>weapon buttons</b>, or press <b>W</b> to go to the next one</p>
+          <p>You have <b>45 seconds</b> to shoot or move (sending a chat message restarts the clock). Run out of time twice in a row and you lose</p>
+        </div>
+      </div>
+
+      <!-- 1 Player: pick how good the computer is -->
+      <div id="levels" class="overlay hidden">
+        <h2>How good is the computer?</h2>
+        <div class="level-buttons">
+          <button class="big-btn level" data-level="1">1 · Rookie <small>misses a lot</small></button>
+          <button class="big-btn level" data-level="2">2 · Easy <small>gets close</small></button>
+          <button class="big-btn level" data-level="3">3 · Normal <small>a fair fight</small></button>
+          <button class="big-btn level" data-level="4">4 · Hard <small>rarely misses twice</small></button>
+          <button class="big-btn level" data-level="5">5 · Ace <small>deadly from the start</small></button>
+        </div>
+        <button class="big-btn secondary" id="levels-back">Back</button>
+      </div>
+
+      <!-- Online lobby: host a game or join one with a code -->
+      <div id="lobby" class="overlay hidden">
+        <h2>Play online</h2>
+        <div id="lobby-choose">
+          <button class="big-btn" id="host-btn">Host a game <small>get a code to share</small></button>
+          <div class="join-row">
+            <input id="code-input" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code">
+            <button class="big-btn" id="join-btn">Join</button>
+          </div>
+        </div>
+        <div id="lobby-code" class="code hidden"></div>
+        <p id="lobby-msg"></p>
+        <button class="big-btn secondary" id="lobby-back">Back</button>
+      </div>
+
+      <!-- Game over screen -->
+      <div id="gameover" class="overlay hidden">
+        <h1 id="winner-text">Winner!</h1>
+        <div class="menu-buttons">
+          <button class="big-btn" id="again-btn">Play Again</button>
+          <button class="big-btn secondary" id="menu-btn">Main Menu</button>
+        </div>
+        <button class="big-btn secondary scores-btn">🏆 Top Players</button>
+      </div>
+
+      <!-- Top Players scoreboard (filled in by stats.js) -->
+      <div id="scores" class="overlay hidden">
+        <h2>🏆 Top Players</h2>
+        <div class="score-tabs">
+          <button id="tab-top5" class="score-tab active" type="button">Top 5</button>
+          <button id="tab-all" class="score-tab" type="button">All Players</button>
+        </div>
+        <div id="view-top5">
+          <div id="top5-grid"></div>
+        </div>
+        <div id="view-all" class="hidden">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Player</th><th>Battles</th><th>Wins</th><th>Losses</th><th>Ties</th>
+                <th>Win %</th><th>Toughest Computer Beaten</th><th>Online W – L</th>
+              </tr>
+            </thead>
+            <tbody id="score-rows"></tbody>
+          </table>
+        </div>
+        <p id="score-status" class="score-note"></p>
+        <p class="score-note">Best Win % needs at least 3 battles.</p>
+        <button class="big-btn secondary" id="scores-back">Back</button>
+      </div>
+    </div>
+
+    <div id="controls">
+      <div id="turn-box">
+        <div id="turn-label">&nbsp;</div>
+        <div id="last-wind"></div>
+        <div id="turn-timer"></div>
+      </div>
+      <!-- Angle and Power, stacked one above the other -->
+      <div class="aim-stack">
+        <div class="control-group">
+          <span class="label">Angle</span>
+          <button class="ctl" data-action="angle-left" title="Tilt left">◀</button>
+          <span class="value" id="angle-value">60° →</span>
+          <button class="ctl" data-action="angle-right" title="Tilt right">▶</button>
+        </div>
+        <div class="control-group">
+          <span class="label">Power</span>
+          <button class="ctl" data-action="power-down" title="Less power">▼</button>
+          <span class="value" id="power-value">60</span>
+          <button class="ctl" data-action="power-up" title="More power">▲</button>
+        </div>
+      </div>
+      <button id="fire-btn" data-action="fire">FIRE</button>
+      <div class="control-group">
+        <span class="label">Move</span>
+        <button class="ctl move" data-action="drive-left" title="Drive left one tank length (uses your turn)">⇠</button>
+        <button class="ctl move" data-action="drive-right" title="Drive right one tank length (uses your turn)">⇢</button>
+      </div>
+      <button id="mute-btn" class="ctl" title="Sound on/off">🔊</button>
+      <!-- One button per weapon (filled in by game.js): icon, name, damage and ammo left -->
+      <div id="weapon-bar" role="group" aria-label="Weapons"></div>
+    </div>
+
+    <!-- Chat box: only shows up in online games -->
+    <div id="chat" class="hidden">
+      <div id="chat-log" aria-live="polite"></div>
+      <form id="chat-form">
+        <input id="chat-input" maxlength="200" placeholder="Type a message to your friend…" autocomplete="off" aria-label="Chat message">
+        <button type="submit" id="chat-send">Send</button>
+      </form>
+      <p class="chat-hint">Press Enter to send. Click the battlefield to aim with the keys again.</p>
+    </div>
+  </main>
+  <!-- Supabase passes moves between the two computers in online games -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <!-- Shared players for all Lunchtime Games, then Tank Wars' own stats -->
+  <script src="../../shared/players.js"></script>
+  <script src="stats.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

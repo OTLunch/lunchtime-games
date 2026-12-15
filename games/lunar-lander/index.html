@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lunar Lander</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>🌙 Lunar Lander</h1>
+        <div id="stats">
+            <div class="stat">
+                <span class="stat-label">Altitude</span>
+                <span id="altitude">5000</span> ft
+            </div>
+            <div class="stat">
+                <span class="stat-label">Horizontal Speed</span>
+                <span id="velocity-x">0</span> ft/s
+            </div>
+            <div class="stat">
+                <span class="stat-label">Vertical Speed</span>
+                <span id="velocity-y">0</span> ft/s
+            </div>
+            <div class="stat">
+                <span class="stat-label">Fuel</span>
+                <span id="fuel">1000</span> lbs
+            </div>
+        </div>
+        <div id="pilot-info">
+            <span class="stat-label">Pilot</span>
+            <span id="pilot-display">—</span>
+            <div class="pilot-buttons">
+                <button id="switch-pilot-btn">Switch</button>
+                <button id="scores-btn">Scores</button>
+            </div>
+        </div>
+        <button id="new-game-btn">New Game</button>
+        <div id="controls-info">
+            <strong>Controls:</strong> ⬅️ Rotate Left | ➡️ Rotate Right | ⬆️ Thrust | SPACE to start
+        </div>
+    </header>
+
+    <main>
+        <canvas id="gameCanvas"></canvas>
+    </main>
+
+    <!-- Pilot sign-in screen -->
+    <div id="pilot-screen" class="overlay hidden">
+        <div class="panel">
+            <h2>👩‍🚀 Who's flying?</h2>
+            <form id="new-pilot-form">
+                <label for="pilot-name-input">New pilot — type your name:</label>
+                <div class="form-row">
+                    <input id="pilot-name-input" type="text" maxlength="20" autocomplete="off" placeholder="Your name">
+                    <button type="submit">Start</button>
+                </div>
+                <p id="pilot-error" class="error"></p>
+            </form>
+            <div id="returning-pilots">
+                <p>Flown before? Pick your name:</p>
+                <div id="pilot-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scoreboard -->
+    <div id="scoreboard" class="overlay hidden">
+        <div class="panel wide">
+            <h2>🏆 Scoreboard</h2>
+            <div class="tabs">
+                <button id="tab-all" class="tab active" type="button">All Pilots</button>
+                <button id="tab-top5" class="tab" type="button">Top 5</button>
+            </div>
+            <div id="view-all">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Pilot</th>
+                        <th>Tries</th>
+                        <th>Safe Landings</th>
+                        <th>Crashes</th>
+                        <th>Safe %</th>
+                        <th>Best Horizontal</th>
+                        <th>Best Vertical</th>
+                    </tr>
+                </thead>
+                <tbody id="scoreboard-rows"></tbody>
+            </table>
+            <p id="scoreboard-status" class="note"></p>
+            <p class="note">Best speeds are the gentlest safe landings (lower is better). ⭐ = top of the board.</p>
+            </div>
+            <div id="view-top5" class="hidden-view">
+                <div id="top5-grid"></div>
+                <p class="note">Best speeds count safe landings only (lower is better).</p>
+            </div>
+            <button id="close-scores-btn">Close</button>
+        </div>
+    </div>
+
+    <!-- Supabase: the online database that keeps players and stats -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="../../shared/players.js"></script>
+    <script src="pilots.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #14181f;
+  color: #eef2f6;
+  font-family: "Segoe UI", Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#app {
+  width: 100%;
+  max-width: 1000px;
+  padding: 10px;
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1000 / 560;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Menus that sit on top of the game ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(10, 14, 22, 0.78);
+  text-align: center;
+  padding: 20px;
+}
+.overlay.hidden { display: none; }
+
+.overlay h1 {
+  margin: 0;
+  font-size: clamp(32px, 7vw, 64px);
+  letter-spacing: 6px;
+  color: #ffd166;
+  text-shadow: 0 4px 0 #8a5a00;
+}
+.tagline { margin: 0; opacity: 0.8; }
+
+.menu-buttons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+.big-btn {
+  font-size: 20px;
+  font-weight: bold;
+  padding: 14px 26px;
+  border: none;
+  border-radius: 10px;
+  background: #3fa34d;
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #23682d;
+}
+.big-btn small { display: block; font-size: 13px; font-weight: normal; opacity: 0.9; }
+.big-btn:hover { filter: brightness(1.1); }
+.big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #23682d; }
+.big-btn.secondary { background: #4a5568; box-shadow: 0 4px 0 #2d3441; }
+
+.level-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 640px; margin-bottom: 16px; }
+.big-btn.level { min-width: 180px; }
+.big-btn.level.picked { outline: 3px solid #ffe08a; outline-offset: 2px; }
+.big-btn.online { background: #2f6db5; box-shadow: 0 4px 0 #1d4a80; }
+
+/* ---------- Online lobby ---------- */
+#lobby h2 { margin: 0; font-size: clamp(24px, 4vw, 36px); color: #ffd166; }
+#lobby-choose { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#lobby-choose.hidden { display: none; }
+.join-row { display: flex; gap: 10px; align-items: center; }
+#code-input {
+  width: 130px;
+  height: 52px;
+  font-size: 24px;
+  font-weight: bold;
+  letter-spacing: 6px;
+  text-align: center;
+  text-transform: uppercase;
+  border-radius: 10px;
+  border: 2px solid #4a5568;
+  background: #0f1319;
+  color: #fff;
+}
+#code-input:focus { outline: 3px solid #ffd166; outline-offset: 2px; }
+.code {
+  font-size: clamp(36px, 8vw, 60px);
+  font-weight: bold;
+  letter-spacing: 10px;
+  color: #fff;
+  background: #2f6db5;
+  border-radius: 12px;
+  padding: 6px 20px 6px 30px;
+}
+.code.hidden { display: none; }
+#lobby-msg { margin: 0; max-width: 460px; min-height: 1.3em; }
+
+.howto { font-size: 14px; opacity: 0.85; line-height: 1.3; }
+.howto p { margin: 3px 0; }
+
+/* ---------- Control bar under the game ---------- */
+#controls {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px;
+  background: #1f2530;
+  border-radius: 10px;
+  user-select: none;
+}
+
+#turn-label {
+  min-width: 190px;
+  font-weight: bold;
+  font-size: 18px;
+  text-align: center;
+}
+
+#turn-box { min-width: 190px; text-align: center; }
+#turn-timer { font-size: 15px; font-weight: 700; margin-top: 2px; min-height: 20px; white-space: pre; }
+#turn-timer.low { color: #ff7043; }
+#last-wind { font-size: 14px; opacity: 0.8; margin-top: 2px; white-space: pre; }
+
+.control-group { display: flex; align-items: center; gap: 6px; }
+.aim-stack { display: flex; flex-direction: column; gap: 8px; }
+.aim-stack .label { width: 44px; text-align: right; } /* same width, so the buttons line up */
+.label { opacity: 0.7; font-size: 14px; }
+.value { min-width: 64px; text-align: center; font-size: 18px; font-weight: bold; }
+
+.ctl {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+  border: none;
+  border-radius: 8px;
+  background: #343d4d;
+  color: white;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ctl:hover { background: #435068; }
+.ctl.move { background: #5a4a2a; font-size: 22px; }
+.ctl.move:hover { background: #745f35; }
+
+#fire-btn {
+  height: 48px;
+  padding: 0 28px;
+  font-size: 20px;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  background: #e04f3a;
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #8f2a1b;
+  touch-action: manipulation;
+}
+#weapon-bar {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.wpn-btn {
+  width: 92px;
+  padding: 5px 2px 4px;
+  border: 2px solid #3a4252;
+  border-radius: 8px;
+  background: #2a2f3a;
+  color: #e8ecf2;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.15;
+  touch-action: manipulation;
+}
+.wpn-btn:hover { background: #343b49; }
+.wpn-btn svg { display: block; width: 28px; height: 28px; margin: 0 auto 2px; }
+.wpn-btn .wname { display: block; font-size: 12px; font-weight: bold; }
+.wpn-btn .wdmg { display: block; font-size: 12px; color: #ffb4a6; }
+.wpn-btn .wammo { display: block; font-size: 11px; opacity: 0.75; }
+.wpn-btn.picked { border-color: #ffd166; background: #3b3523; box-shadow: 0 0 0 1px #ffd166; }
+.wpn-btn.picked .wname { color: #ffd166; }
+#fire-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8f2a1b; }
+
+/* ---------- Chat box (online games) ---------- */
+#chat {
+  margin-top: 10px;
+  padding: 10px;
+  background: #1f2530;
+  border-radius: 10px;
+}
+#chat.hidden { display: none; }
+#chat-log {
+  height: 120px;
+  overflow-y: auto;
+  padding: 4px 6px;
+  margin-bottom: 8px;
+  background: #151a22;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+#chat-log:empty::before { content: "No messages yet. Say hello!"; opacity: 0.5; }
+.msg { overflow-wrap: anywhere; }
+#chat-form { display: flex; gap: 8px; }
+#chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 2px solid #343d4d;
+  background: #0f1319;
+  color: #fff;
+}
+#chat-input:focus { outline: none; border-color: #ffd166; }
+#chat-send {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 16px;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  background: #2f6db5;
+  color: #fff;
+  cursor: pointer;
+}
+.chat-hint { margin: 6px 0 0; font-size: 13px; opacity: 0.6; }
+
+#controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none;
+}
+
+/* ---------- Who's playing, and the Top Players screen ---------- */
+.playing-as { margin: 0; font-size: 14px; color: #8ee08a; }
+
+#scores { justify-content: flex-start; overflow-y: auto; gap: 10px; }
+#scores h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); color: #ffd166; }
+#scores .hidden { display: none; }
+
+.score-tabs { display: flex; gap: 6px; }
+.score-tab {
+  padding: 6px 16px;
+  font-size: 15px;
+  border: none;
+  border-radius: 8px;
+  background: #2d3441;
+  color: #ccd;
+  cursor: pointer;
+}
+.score-tab.active { background: #ffd166; color: #14181f; font-weight: bold; }
+
+#top5-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.top5-card {
+  width: 170px;
+  background: #1f2530;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.top5-card h3 { margin: 0 0 6px; font-size: 14px; color: #ffd166; text-align: center; }
+.top5-card ol { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.top5-card li { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; }
+.top5-card li.empty { opacity: 0.6; justify-content: center; }
+
+#scores table { border-collapse: collapse; font-size: 14px; }
+#scores th, #scores td { padding: 4px 8px; border-bottom: 1px solid #2d3441; }
+#scores th { color: #ffd166; font-weight: 600; }
+.me { color: #8ee08a; font-weight: bold; }
+.score-note { margin: 0; font-size: 13px; opacity: 0.75; }
