@@ -1,4 +1,11 @@
 const canvas = document.getElementById('gameCanvas');
+
+// Is this a phone or tablet (a touch screen)? If so, show the touch buttons
+// and say "Tap" instead of "Press SPACE".
+const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+if (IS_TOUCH) document.body.classList.add('touch');
+const START_HINT = IS_TOUCH ? 'Tap the screen to start' : 'Press SPACE to start';
+const AGAIN_HINT = IS_TOUCH ? 'Tap the screen to play again' : 'Press SPACE to play again';
 const ctx = canvas.getContext('2d');
 
 // ---------------------------------------------------------------
@@ -38,8 +45,10 @@ let landingZones = [];    // pads in feet: { x: left edge, width }
 
 function resizeCanvas() {
     const headerHeight = document.querySelector('header').offsetHeight;
-    canvas.width = window.innerWidth - 28;
-    canvas.height = window.innerHeight - headerHeight - 28;
+    const touchHeight = IS_TOUCH ? document.getElementById('touch-controls').offsetHeight + 8 : 0;
+    const margin = window.innerWidth < 600 ? 12 : 28;
+    canvas.width = window.innerWidth - margin;
+    canvas.height = window.innerHeight - headerHeight - touchHeight - margin;
     groundY = canvas.height - 20;
 
     // Fully zoomed out, the lander's feet at the starting altitude sit just below the top
@@ -144,7 +153,7 @@ const game = {
     keys: { left: false, right: false, thrust: false },
 
     // Message drawn in the middle of the screen
-    message: { title: 'LUNAR LANDER', detail: 'Press SPACE to start', color: '#00ff00' },
+    message: { title: 'LUNAR LANDER', detail: START_HINT, color: '#00ff00' },
 };
 
 // ---------------------------------------------------------------
@@ -390,29 +399,34 @@ function drawMessage() {
     const { title, detail, speeds, color } = game.message;
     const cx = canvas.width / 2;
     const cy = canvas.height / 3;
-    const boxHeight = speeds ? 160 : 130;
+    // On a narrow screen (a phone) the box and its text shrink to fit
+    const boxWidth = Math.min(560, canvas.width - 16);
+    const s = Math.max(0.6, boxWidth / 560);          // text size factor
+    const textWidth = boxWidth - 16;                   // squeeze long lines to fit
+    const boxHeight = (speeds ? 160 : 130) * s;
+    const top = cy - 60 * s;
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.fillRect(cx - 280, cy - 60, 560, boxHeight);
+    ctx.fillRect(cx - boxWidth / 2, top, boxWidth, boxHeight);
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
-    ctx.strokeRect(cx - 280, cy - 60, 560, boxHeight);
+    ctx.strokeRect(cx - boxWidth / 2, top, boxWidth, boxHeight);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = color;
-    ctx.font = 'bold 32px "Courier New", monospace';
-    ctx.fillText(title, cx, cy - 10);
-    ctx.font = '18px "Courier New", monospace';
-    ctx.fillText(detail, cx, cy + 22);
-    let nextLine = cy + 52;
+    ctx.font = `bold ${32 * s}px "Courier New", monospace`;
+    ctx.fillText(title, cx, cy - 10 * s, textWidth);
+    ctx.font = `${18 * s}px "Courier New", monospace`;
+    ctx.fillText(detail, cx, cy + 22 * s, textWidth);
+    let nextLine = cy + 52 * s;
     if (speeds) {
-        ctx.font = '16px "Courier New", monospace';
-        ctx.fillText(speeds, cx, nextLine);
-        nextLine += 30;
+        ctx.font = `${16 * s}px "Courier New", monospace`;
+        ctx.fillText(speeds, cx, nextLine, textWidth);
+        nextLine += 30 * s;
     }
     if (!game.running && (game.landed || game.crashed)) {
-        ctx.font = '14px "Courier New", monospace';
-        ctx.fillText('Press SPACE to play again', cx, nextLine);
+        ctx.font = `${14 * s}px "Courier New", monospace`;
+        ctx.fillText(AGAIN_HINT, cx, nextLine, textWidth);
     }
 }
 
@@ -610,6 +624,43 @@ document.getElementById('new-game-btn').addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------
+// Touch controls (phones and tablets)
+// ---------------------------------------------------------------
+
+// Hold a button down = same as holding the arrow key. Each finger is
+// tracked separately, so you can thrust and turn at the same time.
+function holdButton(id, key) {
+    const button = document.getElementById(id);
+    const press = e => {
+        e.preventDefault();
+        if (popupIsOpen()) return;
+        // keep following this finger even if it slides off the button
+        try { button.setPointerCapture(e.pointerId); } catch { /* not supported: fine */ }
+        button.classList.add('pressed');
+        game.keys[key] = true;
+    };
+    const release = () => {
+        button.classList.remove('pressed');
+        game.keys[key] = false;
+    };
+    button.addEventListener('pointerdown', press);
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+    button.addEventListener('contextmenu', e => e.preventDefault()); // no long-press menu
+}
+holdButton('touch-left', 'left');
+holdButton('touch-thrust', 'thrust');
+holdButton('touch-right', 'right');
+
+// Tap the game screen to start (or play again)
+canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || popupIsOpen() || game.running) return;
+    if (currentPilot) startGame();
+    else showPilotScreen();
+});
+
+// ---------------------------------------------------------------
 // Pilots and scoreboard (pilots are the site's shared players, see pilots.js)
 // ---------------------------------------------------------------
 let currentPilot = null; // name of whoever is flying
@@ -633,7 +684,7 @@ function choosePilot(name) {
     pilotScreen.classList.add('hidden');
     game.landed = false;   // clear the last flight, so the welcome box
     game.crashed = false;  // doesn't say "play again"
-    game.message = { title: `Welcome, ${name}!`, detail: 'Press SPACE to start', color: '#00ff00' };
+    game.message = { title: `Welcome, ${name}!`, detail: START_HINT, color: '#00ff00' };
 }
 
 async function showPilotScreen() {

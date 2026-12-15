@@ -286,3 +286,108 @@ main {
     opacity: 0.5;
     text-align: center;
 }
+
+/* ---------- Touch controls (phones and tablets) ---------- */
+#touch-controls {
+    display: none;            /* hidden unless this is a touch screen */
+}
+
+body.touch #touch-controls {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 8px;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+#touch-controls button {
+    flex: 1;
+    height: 72px;
+    font-size: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    touch-action: none;       /* holding a button never scrolls or zooms */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#touch-controls button span {
+    font-size: 11px;
+}
+
+#touch-thrust {
+    flex: 1.4;                /* thrust is the biggest button */
+    border-color: #ff9900;
+    color: #ff9900;
+}
+
+#touch-controls button.pressed {
+    background: rgba(0, 255, 0, 0.35);
+}
+
+#touch-thrust.pressed {
+    background: rgba(255, 153, 0, 0.35);
+}
+
+body.touch #controls-info {
+    display: none;            /* the buttons explain themselves */
+}
+
+body.touch {
+    touch-action: manipulation; /* no double-tap zoom */
+}
+
+body.touch #gameCanvas {
+    touch-action: none;
+}
+
+/* ---------- Small screens: squeeze the header ---------- */
+@media (max-width: 700px) {
+    header {
+        padding: 6px 8px;
+        gap: 6px 10px;
+        justify-content: center;
+    }
+
+    h1 {
+        font-size: 16px;
+        letter-spacing: 1px;
+        width: 100%;
+        text-align: center;
+    }
+
+    #stats {
+        gap: 10px;
+    }
+
+    .stat {
+        gap: 1px;
+        font-size: 10px;
+    }
+
+    .stat-label {
+        font-size: 8px;
+    }
+
+    .stat span:first-of-type {
+        font-size: 13px;
+    }
+
+    #pilot-display {
+        font-size: 13px;
+    }
+
+    #new-game-btn {
+        padding: 4px 8px;
+        font-size: 11px;
+    }
+
+    main {
+        padding: 6px;
+    }
+}

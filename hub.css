@@ -197,3 +197,50 @@ button {
 .link-button.hidden {
     display: none;
 }
+
+/* ---------- Phones: the top bar wraps onto two rows ---------- */
+@media (max-width: 700px) {
+    #hub-bar {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        padding: 6px 8px 0;
+    }
+
+    #hub-bar h1 {
+        font-size: 17px;
+        flex: 1;
+    }
+
+    #player-box {
+        gap: 6px;
+    }
+
+    #player-box .label {
+        display: none;        /* just the name and Switch, to save room */
+    }
+
+    #player-name {
+        font-size: 15px;
+        max-width: 130px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #switch-player-btn {
+        padding: 4px 10px;
+        font-size: 13px;
+    }
+
+    #game-tabs {
+        order: 3;             /* tabs go on their own row, underneath */
+        flex-basis: 100%;
+        gap: 4px;
+    }
+
+    .game-tab {
+        flex: 1;
+        padding: 6px 4px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+}

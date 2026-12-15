@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Lunar Lander</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -43,6 +43,13 @@
 
     <main>
         <canvas id="gameCanvas"></canvas>
+
+        <!-- Touch buttons (only shown on phones and tablets) -->
+        <div id="touch-controls">
+            <button id="touch-left" type="button" aria-label="Turn left">⟲<span>Left</span></button>
+            <button id="touch-thrust" type="button" aria-label="Thrust">🔥<span>Thrust</span></button>
+            <button id="touch-right" type="button" aria-label="Turn right">⟳<span>Right</span></button>
+        </div>
     </main>
 
     <!-- Pilot sign-in screen -->
