@@ -27,7 +27,7 @@ One website where a player signs in once with a username, then uses tabs to play
 Serve the folder, for example `npx --yes http-server -p 8090 -c-1` in this folder, then open http://localhost:8090. Port 8090 keeps its saved data apart from Lunar Lander's own on 8080. Opening `index.html` by double-click hasn't been tested.
 
 ## Phases
-### Phase 1 — Local hub (current)
+### Phase 1 — Local hub
 - [x] Look at how the three games are built
 - [x] Write the plan (`PLAN.md`)
 - [ ] Kevin agrees the plan
@@ -36,12 +36,14 @@ Serve the folder, for example `npx --yes http-server -p 8090 -c-1` in this folde
 - [x] Connect Solitaire (stats stay in the online Supabase records)
 - [x] Add stats and a Top Players board to Tank Wars (Kevin OK with the stats list)
 
-### Phase 2 — Online players and hosting
+### Phase 2 — Online players and hosting (current)
 - [x] Move `shared/players.js` to Supabase (Solitaire's player names copied across)
-- [ ] GitHub repository and one Netlify site
+- [x] GitHub repository: **https://github.com/OTLunch/lunchtime-games** (public, branch `master`, made 2026-12-15)
+- [x] Netlify site: **https://lunchtime-games.netlify.app** (made 2026-12-15 on Larry's Netlify account, which he signs in to with **Continue with GitHub**). Auto-deploys on every `git push` to master; `netlify.toml` says no build, serve the folder as it is. The Netlify command-line tool on this computer is broken, and the browser pane can't open Netlify's GitHub pop-up, so Netlify setup is done in Larry's own browser.
+- [ ] Share the link with family and friends
 
 ## Current Status
-> **2026-12-15:** Hub working locally. All three games are connected, and players and stats are online in Supabase. Next: GitHub repository and one Netlify site.
+> **2026-12-15:** Live at https://lunchtime-games.netlify.app with all three games connected and players and stats online in Supabase. Next: share the link, and decide whether to bring the stand-alone Lunar Lander's old pilot records across.
 
 ## Notes for Claude
 - Check this file at the start of every session, and update the checklist and "Current Status" as work progresses.
