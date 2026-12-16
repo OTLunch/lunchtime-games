@@ -116,8 +116,8 @@ function makeMaze() {
 // =============================================================
 const tilt = {
     on: false,          // the phone is sending tilt readings
-    raw: null,          // the latest reading, turned to match the screen
-    level: null,        // the reading that counts as "flat" (how you held it at the start)
+    down: null,         // which way is "down" right now, seen from the screen
+    level: null,        // which way was "down" when you tapped Start (that counts as flat)
 };
 
 // The sensor's numbers are for the phone held upright. If the screen
@@ -127,24 +127,60 @@ function screenAngle() {
     return typeof window.orientation === 'number' ? window.orientation : 0;
 }
 
+// The phone reports its tilt as two angles (beta: front/back, gamma:
+// left/right). Those angles get muddled when a phone or tablet is held
+// fairly upright, so instead we work out which way "down" points,
+// as an arrow seen from the screen:
+//   x: toward the screen's right edge, y: toward its top edge,
+//   z: straight out of the screen toward you.
+// (Each is between -1 and 1; lying flat, down is { 0, 0, -1 }.)
 function onTilt(e) {
     if (e.beta == null || e.gamma == null) return;
-    const b = e.beta, g = e.gamma;
-    let x, y;
-    switch ((screenAngle() + 360) % 360) {
-        case 90:  x = b;  y = -g; break;
-        case 270: x = -b; y = g;  break;
-        case 180: x = -g; y = -b; break;
-        default:  x = g;  y = b;
-    }
+    const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+    // "Down" measured from the phone held upright
+    const px = Math.cos(b) * Math.sin(g);
+    const py = -Math.sin(b);
+    const pz = -Math.cos(b) * Math.cos(g);
+    // Turned to match the screen, if it has rotated sideways
+    const a = ((screenAngle() % 360) + 360) % 360 * Math.PI / 180;
+    tilt.down = {
+        x: px * Math.cos(a) - py * Math.sin(a),
+        y: px * Math.sin(a) + py * Math.cos(a),
+        z: pz,
+    };
     tilt.on = true;
-    tilt.raw = { x, y };
-    if (!tilt.level) tilt.level = { x, y };
+    if (!tilt.level) tilt.level = { ...tilt.down };
 }
 
 // Take how the phone is held right now as "flat"
 function levelTilt() {
-    tilt.level = tilt.raw ? { ...tilt.raw } : null;
+    tilt.level = tilt.down ? { ...tilt.down } : null;
+}
+
+// How the ball should roll: "down" right now, compared with how you held
+// the phone at the start. We turn both arrows together until the start
+// one points straight into the screen (as if you'd held the phone flat);
+// what's left of today's arrow, along the screen, is the pull on the ball.
+// Returns { x, y } with x toward the right and y toward the bottom of the
+// screen, in "g" (1 = the phone tipped right up on its edge).
+function sensorPull() {
+    const d = tilt.down, L = tilt.level;
+    if (!tilt.on || !d || !L) return { x: 0, y: 0 };
+    // Turning arrow L onto (0, 0, -1): spin around the axis L × (0, 0, -1)
+    const ax = -L.y, ay = L.x;                  // that axis (its z part is 0)
+    const sin = Math.hypot(ax, ay);             // how far to turn (as a sine)
+    const cos = -L.z;                           // ... and cosine
+    let x = d.x, y = d.y;
+    if (sin > 1e-6) {
+        const kx = ax / sin, ky = ay / sin;     // unit axis
+        // Rodrigues' turning formula, keeping only the x and y parts we need
+        const kDotD = kx * d.x + ky * d.y;
+        const crossX = ky * d.z;                // (k × d).x, since k has no z
+        const crossY = -kx * d.z;               // (k × d).y
+        x = d.x * cos + crossX * sin + kx * kDotD * (1 - cos);
+        y = d.y * cos + crossY * sin + ky * kDotD * (1 - cos);
+    }
+    return { x, y: -y };                        // screen "y" counts downward
 }
 
 // Turning the phone changes which way is "down", so start level again
@@ -232,23 +268,24 @@ function moveFinger(e) {
     finger.y = e.clientY - rect.top;
 }
 
-// Which way, and how hard, the player is tipping the maze (in degrees)
-function currentTilt() {
+// Which way, and how hard, the ball is pulled, in "g"
+// (0 = held flat, 1 = tipped right up on its edge)
+const sinDeg = d => Math.sin(d * Math.PI / 180);
+function currentPull() {
     if (finger.down) {
         const view = mazeView();
         const dx = (finger.x - view.left) / view.cell - game.ball.x;
         const dy = (finger.y - view.top) / view.cell - game.ball.y;
         const far = Math.hypot(dx, dy) || 1;
-        const strength = Math.min(1, far / 2) * KEY_TILT * 1.3; // gentle when the finger is close
+        const strength = sinDeg(Math.min(1, far / 2) * KEY_TILT * 1.3); // gentle when the finger is close
         return { x: dx / far * strength, y: dy / far * strength };
     }
-    let x = (keys.right ? KEY_TILT : 0) - (keys.left ? KEY_TILT : 0);
-    let y = (keys.down ? KEY_TILT : 0) - (keys.up ? KEY_TILT : 0);
-    if (tilt.on && tilt.raw && tilt.level) {
-        x += tilt.raw.x - tilt.level.x;
-        y += tilt.raw.y - tilt.level.y;
-    }
-    return { x, y };
+    const key = sinDeg(KEY_TILT);
+    const sensor = sensorPull();
+    return {
+        x: sensor.x + (keys.right ? key : 0) - (keys.left ? key : 0),
+        y: sensor.y + (keys.down ? key : 0) - (keys.up ? key : 0),
+    };
 }
 
 // =============================================================
@@ -256,10 +293,11 @@ function currentTilt() {
 // =============================================================
 function step(dt) {
     const ball = game.ball;
-    const t = currentTilt();
-    const clamp = d => Math.max(-MAX_TILT, Math.min(MAX_TILT, d));
-    const ax = Math.sin(clamp(t.x) * Math.PI / 180) * PUSH;
-    const ay = Math.sin(clamp(t.y) * Math.PI / 180) * PUSH;
+    const pull = currentPull();
+    const most = sinDeg(MAX_TILT);
+    const clamp = p => Math.max(-most, Math.min(most, p));
+    const ax = clamp(pull.x) * PUSH;
+    const ay = clamp(pull.y) * PUSH;
 
     ball.vx += ax * dt;
     ball.vy += ay * dt;
