@@ -10,6 +10,7 @@ const GAMES = {
     'solitaire':    'games/solitaire/index.html',
     'lunar-lander': 'games/lunar-lander/index.html',
     'tank-wars':    'games/tank-wars/index.html',
+    'maze':         'games/maze/index.html',
 };
 const LAST_TAB_KEY = 'lunchtime.lastTab';
 
@@ -32,6 +33,7 @@ function showTab(gameId) {
         const frame = document.createElement('iframe');
         frame.src = GAMES[gameId];
         frame.title = gameId;
+        frame.allow = 'accelerometer; gyroscope; fullscreen'; // the Maze reads the phone's tilt
         frame.addEventListener('load', () => { if (currentTab === gameId) focusGame(); });
         gameArea.appendChild(frame);
         frames[gameId] = frame;

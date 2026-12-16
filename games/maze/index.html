@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tilt Maze</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header id="maze-bar">
+        <div id="sizes">
+            <button class="size-btn" data-size="easy" type="button">Easy</button>
+            <button class="size-btn" data-size="medium" type="button">Medium</button>
+            <button class="size-btn" data-size="hard" type="button">Hard</button>
+        </div>
+        <div id="clock">
+            <span id="time">0.0</span>
+            <span id="best">Best —</span>
+        </div>
+        <button id="scores-btn" type="button" title="Top Players">🏆</button>
+    </header>
+
+    <main id="board">
+        <canvas id="maze"></canvas>
+    </main>
+
+    <!-- Start screen -->
+    <div id="start" class="overlay">
+        <div class="panel">
+            <h2>🌀 Tilt Maze</h2>
+            <p id="start-how"></p>
+            <p id="playing-as" class="small"></p>
+            <button id="start-btn" class="big-btn" type="button">Start</button>
+            <p id="tilt-message" class="small warn"></p>
+        </div>
+    </div>
+
+    <!-- Finished a maze -->
+    <div id="won" class="overlay hidden">
+        <div class="panel">
+            <h2>🎉 You made it!</h2>
+            <p class="big-time" id="won-time"></p>
+            <p id="won-note"></p>
+            <p id="won-saved" class="small"></p>
+            <button id="again-btn" class="big-btn" type="button">New maze</button>
+            <button class="link-btn scores-link" type="button">🏆 Top Players</button>
+        </div>
+    </div>
+
+    <!-- Top Players -->
+    <div id="scores" class="overlay hidden">
+        <div class="panel wide">
+            <h2>🏆 Top Players</h2>
+            <p id="score-status" class="small"></p>
+            <div id="top5-grid"></div>
+            <button id="scores-close" class="big-btn" type="button">Back</button>
+        </div>
+    </div>
+
+    <!-- Supabase: the online database that keeps players and stats -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="../../shared/players.js"></script>
+    <script src="stats.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

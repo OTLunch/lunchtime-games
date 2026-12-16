@@ -19,9 +19,11 @@
     <header id="hub-bar">
         <h1>🥪 Lunchtime Games</h1>
         <nav id="game-tabs">
+            <!-- On phones the shorter names show, so all the tabs fit in one row -->
             <button class="game-tab" data-game="solitaire" type="button">🃏 Solitaire</button>
-            <button class="game-tab" data-game="lunar-lander" type="button">🌙 Lunar Lander</button>
-            <button class="game-tab" data-game="tank-wars" type="button">💥 Tank Wars</button>
+            <button class="game-tab" data-game="lunar-lander" type="button">🌙 <span class="full">Lunar Lander</span><span class="short">Lander</span></button>
+            <button class="game-tab" data-game="tank-wars" type="button">💥 <span class="full">Tank Wars</span><span class="short">Tanks</span></button>
+            <button class="game-tab" data-game="maze" type="button">🌀 Maze</button>
         </nav>
         <div id="player-box">
             <span class="label">Playing as</span>

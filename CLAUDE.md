@@ -4,7 +4,7 @@
 Built by Larry with Claude. Kevin (his son, experienced with game development) advises; defer to Kevin on architecture decisions. Keep explanations beginner-friendly and avoid jargon unless it is explained. Larry often speaks his requests by voice, so messages may contain stray dictation.
 
 ## Project Goal
-One website where a player signs in once with a username, then uses tabs to play Solitaire, Lunar Lander or Tank Wars. Usernames are unique, ignoring upper/lower case. Every game records its stats under the signed-in player. See `PLAN.md` for the plan Larry is checking with Kevin.
+One website where a player signs in once with a username, then uses tabs to play Solitaire, Lunar Lander, Tank Wars or Tilt Maze. Usernames are unique, ignoring upper/lower case. Every game records its stats under the signed-in player. See `PLAN.md` for the plan Larry is checking with Kevin.
 
 ## Files
 | File | What it does |
@@ -16,6 +16,7 @@ One website where a player signs in once with a username, then uses tabs to play
 | `games/lunar-lander/` | Copy of Lunar Lander (taken 2026-12-15 from the Lunar Lander folder, including its uncommitted changes). **Connected:** its `pilots.js` saves under game id `lunar-lander`. |
 | `games/solitaire/` | Copy of Solitaire (from its folder, 2026-12-15). **Connected (2026-12-15, Larry's choice):** plays as the hub's signed-in player, but its stats still live **online in Supabase's `players` table**, the records the old stand-alone Solitaire site used (that site, lunchtimesolitare.netlify.app, was deleted 2026-12-16; Lunchtime Games is now the only place to play) (matched by name, ignoring case; `%` and `_` escaped in the lookup). Picking a name on its own player screen (when nobody is signed in) also signs that player in to the hub (`joinLunchtimePlayer()`). If the online lookup fails, `statsUnavailable` stops any save, so a record is never overwritten with zeros. **Testing: never let a test win or start a New Game against the real database; swap `dbSavePlayer` for a stand-in first.** |
 | `games/tank-wars/` | Copy of Tank Wars (2026-12-15). **Connected (2026-12-15):** `stats.js` saves each finished battle under game id `tank-wars` (`saveResult()` in `game.js`, called from `showGameOver()`, once per battle) and draws the 🏆 Top Players screen (Top 5 lists and an All Players table), opened from the menu and game over screens. Counts: battles, wins, losses, ties; per computer level 1–5; 2 Players (the signed-in player is the left tank, shown with their name); Online; toughest computer level beaten. Opened on its own with nobody signed in, it saves nothing. |
+| `games/maze/` | **Tilt Maze (new, 2026-12-16).** A new random maze each time (Easy ~60 squares, Medium ~150, Hard ~300, shaped to fit the screen). Roll a steel ball from the top-left to the green hole: tilt the phone (motion sensor; iPhones ask permission on the Start tap; the way the phone is held at Start counts as flat), arrow keys or W A S D on a computer, or hold a finger/mouse down and the ball rolls toward it. `stats.js` saves under game id `maze`: `solved`, and for each size `{ solved, bestMs }`; 🏆 Top Players shows Fastest Easy/Medium/Hard and Most Mazes Solved. The clock starts when the ball first moves. |
 
 ## How the pieces talk
 - Online (Supabase): `lunchtime_players` (id, name; unique ignoring case) and `lunchtime_stats` (player_id, game, stats as JSON). Solitaire's stats stay in its own `players` table.
@@ -42,6 +43,10 @@ Serve the folder, for example `npx --yes http-server -p 8090 -c-1` in this folde
 - [x] GitHub repository: **https://github.com/OTLunch/lunchtime-games** (public, branch `master`, made 2026-12-15)
 - [x] Netlify site: **https://lunchtime-games.netlify.app** (made 2026-12-15 on Larry's Netlify account, which he signs in to with **Continue with GitHub**). Auto-deploys on every `git push` to master; `netlify.toml` says no build, serve the folder as it is. The Netlify command-line tool on this computer is broken, and the browser pane can't open Netlify's GitHub pop-up, so Netlify setup is done in Larry's own browser. Since 2026-12-16 this is the only Netlify project: the old stand-alone sites (lunchtimesolitare, lunchtime-tankwars) and an accidental duplicate of this site (friendly-sherbet-c8070e) were deleted.
 - [ ] Share the link with family and friends
+
+### Phase 3 — More games
+- [x] Tilt Maze: built and tested in the browser pane (keys, pretend tilt, a stand-in save) on 2026-12-16
+- [ ] Larry tries the tilt on his phone and says how it feels (speed, sensitivity)
 
 ## Current Status
 > **2026-12-15:** Live at https://lunchtime-games.netlify.app with all three games connected and players and stats online in Supabase. Next: share the link with family and friends. (Larry decided not to bring the stand-alone Lunar Lander's old pilot records across.)
