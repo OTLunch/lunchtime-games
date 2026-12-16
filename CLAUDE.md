@@ -40,7 +40,7 @@ Serve the folder, for example `npx --yes http-server -p 8090 -c-1` in this folde
 ### Phase 2 — Online players and hosting (current)
 - [x] Move `shared/players.js` to Supabase (Solitaire's player names copied across)
 - [x] GitHub repository: **https://github.com/OTLunch/lunchtime-games** (public, branch `master`, made 2026-12-15)
-- [x] Netlify site: **https://lunchtime-games.netlify.app** (made 2026-12-15 on Larry's Netlify account, which he signs in to with **Continue with GitHub**). Auto-deploys on every `git push` to master; `netlify.toml` says no build, serve the folder as it is. The Netlify command-line tool on this computer is broken, and the browser pane can't open Netlify's GitHub pop-up, so Netlify setup is done in Larry's own browser.
+- [x] Netlify site: **https://lunchtime-games.netlify.app** (made 2026-12-15 on Larry's Netlify account, which he signs in to with **Continue with GitHub**). Auto-deploys on every `git push` to master; `netlify.toml` says no build, serve the folder as it is. The Netlify command-line tool on this computer is broken, and the browser pane can't open Netlify's GitHub pop-up, so Netlify setup is done in Larry's own browser. Since 2026-12-16 this is the only Netlify project: the old stand-alone sites (lunchtimesolitare, lunchtime-tankwars) and an accidental duplicate of this site (friendly-sherbet-c8070e) were deleted.
 - [ ] Share the link with family and friends
 
 ## Current Status
