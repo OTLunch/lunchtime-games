@@ -117,6 +117,32 @@ window.addEventListener('message', e => {
     if (e.data && e.data.type === 'switch-player') showSignIn();
 });
 
+// ---------- Full screen ----------
+// A ⛶ button hides the browser's bars. Android phones and computers allow
+// this; iPhones don't, so there the button stays hidden and "Add to Home
+// Screen" is the way to play full screen. Once the site is opened from a
+// home-screen icon it's already full screen, so the button isn't needed.
+const fullscreenButton = document.getElementById('fullscreen-btn');
+const openedFromHomeScreen = window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches
+    || window.navigator.standalone === true; // iPhone
+if (document.fullscreenEnabled && !openedFromHomeScreen) {
+    fullscreenButton.classList.remove('hidden');
+}
+fullscreenButton.addEventListener('click', async e => {
+    e.target.blur();
+    try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch (error) {
+        console.error('Full screen not allowed:', error);
+    }
+    focusGame();
+});
+document.addEventListener('fullscreenchange', () => {
+    fullscreenButton.title = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+    fullscreenButton.classList.toggle('on', !!document.fullscreenElement);
+});
+
 // ---------- Start ----------
 const signedIn = LunchtimePlayers.current();
 if (signedIn) setPlayer(signedIn);

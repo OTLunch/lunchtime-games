@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Lunchtime Games</title>
+    <!-- "Add to Home Screen": opens full screen like an app, with this icon -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#14161f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Lunchtime">
     <link rel="stylesheet" href="hub.css">
 </head>
 <body>
@@ -18,6 +27,7 @@
             <span class="label">Playing as</span>
             <strong id="player-name">—</strong>
             <button id="switch-player-btn" type="button">Switch</button>
+            <button id="fullscreen-btn" type="button" class="hidden" title="Full screen">⛶</button>
         </div>
     </header>
 
