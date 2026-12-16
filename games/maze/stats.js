@@ -105,6 +105,7 @@ async function fillScoreboard() {
         return;
     }
     status.textContent = players.length ? '' : 'No mazes finished yet. Be the first!';
+    fillAllPlayers(players, me);
 
     const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
     TOP5_LISTS.forEach((list) => {
@@ -125,3 +126,43 @@ async function fillScoreboard() {
         grid.appendChild(card);
     });
 }
+
+// The All Players table, most mazes solved first. The leader of each
+// column gets a ⭐, like Lunar Lander's board (ties all get one).
+function fillAllPlayers(players, me) {
+    const rows = document.getElementById('score-rows');
+    rows.innerHTML = '';
+    const sizes = Object.keys(SIZE_NAMES);
+    const mostSolved = Math.max(0, ...players.map((p) => p.solved));
+    const fastest = {};
+    for (const size of sizes) {
+        const times = players.map((p) => p[size].bestMs).filter((ms) => ms != null);
+        fastest[size] = times.length ? Math.min(...times) : null;
+    }
+
+    [...players]
+        .sort((a, b) => b.solved - a.solved || a.name.localeCompare(b.name))
+        .forEach((p, i) => {
+            const tr = document.createElement('tr');
+            if (p.name === me) tr.className = 'me';
+            const values = [
+                i + 1,
+                p.name,
+                p.solved + (p.solved > 0 && p.solved === mostSolved ? ' ⭐' : ''),
+                ...sizes.map((size) => p[size].bestMs == null ? '—'
+                    : showTime(p[size].bestMs) + 's' + (p[size].bestMs === fastest[size] ? ' ⭐' : '')),
+            ];
+            values.forEach((v) => tr.appendChild(cell('td', v)));
+            rows.appendChild(tr);
+        });
+}
+
+// Switch between the "Top 5" lists and the "All Players" table
+function showScoreTab(which) {
+    document.getElementById('view-top5').classList.toggle('hidden', which !== 'top5');
+    document.getElementById('view-all').classList.toggle('hidden', which !== 'all');
+    document.getElementById('tab-top5').classList.toggle('active', which === 'top5');
+    document.getElementById('tab-all').classList.toggle('active', which === 'all');
+}
+document.getElementById('tab-top5').addEventListener('click', () => showScoreTab('top5'));
+document.getElementById('tab-all').addEventListener('click', () => showScoreTab('all'));

@@ -51,8 +51,22 @@
     <div id="scores" class="overlay hidden">
         <div class="panel wide">
             <h2>🏆 Top Players</h2>
+            <div class="score-tabs">
+                <button id="tab-top5" class="score-tab active" type="button">Top 5</button>
+                <button id="tab-all" class="score-tab" type="button">All Players</button>
+            </div>
             <p id="score-status" class="small"></p>
-            <div id="top5-grid"></div>
+            <div id="view-top5">
+                <div id="top5-grid"></div>
+            </div>
+            <div id="view-all" class="hidden">
+                <table id="score-table">
+                    <thead>
+                        <tr><th>#</th><th>Player</th><th>Solved</th><th>Best Easy</th><th>Best Medium</th><th>Best Hard</th></tr>
+                    </thead>
+                    <tbody id="score-rows"></tbody>
+                </table>
+            </div>
             <button id="scores-close" class="big-btn" type="button">Back</button>
         </div>
     </div>

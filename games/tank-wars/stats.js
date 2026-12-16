@@ -116,20 +116,32 @@ async function showScoreboard() {
   }
   status.textContent = players.length ? '' : 'No battles saved yet. Play one!';
 
+  // Who leads each column? (gets a ⭐, like Lunar Lander's board; ties all get one)
+  const most = (value) => Math.max(0, ...players.map(value));
+  const top = {
+    battles: most((p) => p.battles),
+    wins: most((p) => p.wins),
+    percent: most((p) => (p.battles >= MIN_BATTLES_FOR_PERCENT ? winPercent(p) : 0)),
+    level: most((p) => p.bestLevelBeaten),
+    online: most((p) => p.online.wins),
+  };
+  const star = (value, best) => (best > 0 && value === best ? ' ⭐' : '');
+
   // All Players table
   players.forEach((p, i) => {
     const tr = document.createElement('tr');
     if (p.name === me) tr.className = 'me';
+    const pct = winPercent(p);
     [
       i + 1,
       p.name,
-      p.battles,
-      p.wins,
+      p.battles + star(p.battles, top.battles),
+      p.wins + star(p.wins, top.wins),
       p.losses,
       p.ties,
-      p.battles ? winPercent(p).toFixed(0) + '%' : '—',
-      p.bestLevelBeaten ? p.bestLevelBeaten + ' · ' + LEVEL_NAMES[p.bestLevelBeaten] : '—',
-      p.online.wins + ' – ' + p.online.losses,
+      p.battles ? pct.toFixed(0) + '%' + (p.battles >= MIN_BATTLES_FOR_PERCENT ? star(pct, top.percent) : '') : '—',
+      p.bestLevelBeaten ? p.bestLevelBeaten + ' · ' + LEVEL_NAMES[p.bestLevelBeaten] + star(p.bestLevelBeaten, top.level) : '—',
+      p.online.wins + ' – ' + p.online.losses + star(p.online.wins, top.online),
     ].forEach((v) => tr.appendChild(cell('td', v)));
     rows.appendChild(tr);
   });

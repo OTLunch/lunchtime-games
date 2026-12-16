@@ -178,6 +178,61 @@ button {
 }
 
 /* ---------- Top Players ---------- */
+.score-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.score-tab {
+    padding: 6px 14px;
+    font-size: 14px;
+    border: none;
+    border-radius: 6px;
+    background: #33384f;
+    color: #ccc;
+}
+
+.score-tab.active {
+    background: #5ec2ff;
+    color: #14161f;
+    font-weight: bold;
+}
+
+#view-all {
+    overflow-x: auto;
+}
+
+#score-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+#score-table th,
+#score-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #33384f;
+    text-align: right;
+}
+
+#score-table th:nth-child(2),
+#score-table td:nth-child(2) {
+    text-align: left;
+}
+
+#score-table th {
+    color: #f4b942;
+    font-size: 12px;
+}
+
+#score-table tr.me td {
+    color: #7fe08a;
+    font-weight: bold;
+}
+
 #top5-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
