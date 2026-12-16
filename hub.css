@@ -4,7 +4,9 @@
 
 body {
     margin: 0;
-    height: 100vh;
+    height: 100vh;            /* older browsers */
+    height: 100dvh;           /* phones: just the part of the screen you can see,
+                                 so the browser's toolbar doesn't hide the bottom */
     display: flex;
     flex-direction: column;
     background: #14161f;
