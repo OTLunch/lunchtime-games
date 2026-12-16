@@ -116,45 +116,65 @@ function makeMaze() {
 // =============================================================
 const tilt = {
     on: false,          // the phone is sending tilt readings
-    down: null,         // which way is "down" right now, seen from the screen
-    level: null,        // which way was "down" when you tapped Start (that counts as flat)
+    down: null,         // which way is "down" right now, seen from the phone held upright
+    level: null,        // { down, angle }: "down" when you tapped Start (that counts as
+                        // flat), and which way the screen was turned then
 };
 
-// The sensor's numbers are for the phone held upright. If the screen
-// has turned sideways, turn the numbers to match.
-function screenAngle() {
+// Which way the screen is turned, as the browser reports it:
+// 0 upright, 90 or 270 sideways, 180 upside down.
+// (Some iPads report 0 even when sideways, so see screenTurn() below.)
+function reportedAngle() {
     if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
     return typeof window.orientation === 'number' ? window.orientation : 0;
+}
+
+// Which way the screen is turned, worked out from how the phone is held:
+// people hold a screen with its bottom edge lower, so "down" points toward
+// the bottom of the picture. Only when the phone is nearly flat (on a
+// table, say) does that not tell us, and then we go by what the browser says.
+function screenTurn(down) {
+    const along = Math.hypot(down.x, down.y);         // how much "down" points along the screen
+    if (along < Math.sin(20 * Math.PI / 180)) return ((reportedAngle() % 360) + 360) % 360;
+    const toward = Math.atan2(down.y, down.x) * 180 / Math.PI; // which edge is lowest
+    // Upright: bottom edge lowest (-90°). Each quarter turn of the screen moves that edge by 90°.
+    const turn = Math.round((-90 - toward) / 90) * 90;
+    return ((turn % 360) + 360) % 360;
+}
+
+// An arrow seen from the phone held upright, turned to match a screen
+// that's been turned by `angle` degrees
+function turnToScreen(p, angle) {
+    const a = angle * Math.PI / 180;
+    return {
+        x: p.x * Math.cos(a) - p.y * Math.sin(a),
+        y: p.x * Math.sin(a) + p.y * Math.cos(a),
+        z: p.z,
+    };
 }
 
 // The phone reports its tilt as two angles (beta: front/back, gamma:
 // left/right). Those angles get muddled when a phone or tablet is held
 // fairly upright, so instead we work out which way "down" points,
-// as an arrow seen from the screen:
-//   x: toward the screen's right edge, y: toward its top edge,
+// as an arrow seen from the phone held upright:
+//   x: toward its right edge, y: toward its top edge,
 //   z: straight out of the screen toward you.
 // (Each is between -1 and 1; lying flat, down is { 0, 0, -1 }.)
 function onTilt(e) {
     if (e.beta == null || e.gamma == null) return;
     const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
-    // "Down" measured from the phone held upright
-    const px = Math.cos(b) * Math.sin(g);
-    const py = -Math.sin(b);
-    const pz = -Math.cos(b) * Math.cos(g);
-    // Turned to match the screen, if it has rotated sideways
-    const a = ((screenAngle() % 360) + 360) % 360 * Math.PI / 180;
     tilt.down = {
-        x: px * Math.cos(a) - py * Math.sin(a),
-        y: px * Math.sin(a) + py * Math.cos(a),
-        z: pz,
+        x: Math.cos(b) * Math.sin(g),
+        y: -Math.sin(b),
+        z: -Math.cos(b) * Math.cos(g),
     };
     tilt.on = true;
-    if (!tilt.level) tilt.level = { ...tilt.down };
+    if (!tilt.level) levelTilt();
 }
 
-// Take how the phone is held right now as "flat"
+// Take how the phone is held right now as "flat", and which way the screen is turned
 function levelTilt() {
-    tilt.level = tilt.down ? { ...tilt.down } : null;
+    tilt.level = tilt.down ? { down: { ...tilt.down }, angle: screenTurn(tilt.down) } : null;
 }
 
 // How the ball should roll: "down" right now, compared with how you held
@@ -164,8 +184,9 @@ function levelTilt() {
 // Returns { x, y } with x toward the right and y toward the bottom of the
 // screen, in "g" (1 = the phone tipped right up on its edge).
 function sensorPull() {
-    const d = tilt.down, L = tilt.level;
-    if (!tilt.on || !d || !L) return { x: 0, y: 0 };
+    if (!tilt.on || !tilt.down || !tilt.level) return { x: 0, y: 0 };
+    const d = turnToScreen(tilt.down, tilt.level.angle);
+    const L = turnToScreen(tilt.level.down, tilt.level.angle);
     // Turning arrow L onto (0, 0, -1): spin around the axis L × (0, 0, -1)
     const ax = -L.y, ay = L.x;                  // that axis (its z part is 0)
     const sin = Math.hypot(ax, ay);             // how far to turn (as a sine)
@@ -186,6 +207,13 @@ function sensorPull() {
 // Turning the phone changes which way is "down", so start level again
 window.addEventListener('orientationchange', () => { tilt.level = null; });
 if (screen.orientation) screen.orientation.addEventListener('change', () => { tilt.level = null; });
+// (Some iPads don't say they've turned, so also watch the screen change shape)
+let wasWide = window.innerWidth > window.innerHeight;
+window.addEventListener('resize', () => {
+    const wide = window.innerWidth > window.innerHeight;
+    if (wide !== wasWide) tilt.level = null;
+    wasWide = wide;
+});
 
 // iPhones ask "Allow access to motion?" the first time, and only after a tap.
 async function askForTilt() {
