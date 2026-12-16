@@ -131,15 +131,32 @@ function reportedAngle() {
 
 // Which way the screen is turned, worked out from how the phone is held:
 // people hold a screen with its bottom edge lower, so "down" points toward
-// the bottom of the picture. Only when the phone is nearly flat (on a
-// table, say) does that not tell us, and then we go by what the browser says.
+// the bottom of the picture. Even a few degrees is enough to tell.
 function screenTurn(down) {
     const along = Math.hypot(down.x, down.y);         // how much "down" points along the screen
-    if (along < Math.sin(20 * Math.PI / 180)) return ((reportedAngle() % 360) + 360) % 360;
+    if (along < Math.sin(4 * Math.PI / 180)) return guessedTurn();
     const toward = Math.atan2(down.y, down.x) * 180 / Math.PI; // which edge is lowest
     // Upright: bottom edge lowest (-90°). Each quarter turn of the screen moves that edge by 90°.
     const turn = Math.round((-90 - toward) / 90) * 90;
     return ((turn % 360) + 360) % 360;
+}
+
+// Lying flat (on a table, say), the sensor can't tell which edge is the
+// bottom, so go by the browser. Some iPads say "upright" while sideways,
+// so if the page is wider than tall but the browser says upright, trust
+// the page's shape (and the browser's "landscape" name, if it has one).
+// (Only on iPhones and iPads: some Android tablets and foldables really are
+// "upright" when wide, so there the browser is right.)
+const IS_APPLE = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPads say they're Macs
+function guessedTurn() {
+    const said = ((reportedAngle() % 360) + 360) % 360;
+    const wide = window.innerWidth > window.innerHeight;
+    const saysSideways = said === 90 || said === 270;
+    if (!IS_APPLE || wide === saysSideways) return said;
+    if (!wide) return 0;
+    const type = screen.orientation && screen.orientation.type;
+    return type === 'landscape-secondary' ? 270 : 90;
 }
 
 // An arrow seen from the phone held upright, turned to match a screen
