@@ -19,7 +19,7 @@ const CB = {
     FIRE_DAMAGE: 20,        // health a hit takes off (5 hits and you're out)
     SHOT_HIT_RADIUS: 1,     // a shot hits a robot if it passes this close to the robot's middle
     RELOAD_TURNS: 5,        // turns to wait between shots
-    SCANS_PER_TURN: 6,      // radar looks allowed each turn
+    SCANS_PER_TURN: 50,     // radar looks allowed each turn (Larry chose 50, 2026-12-17)
     RADAR: {
         wide:   { spread: 90, range: 15 },   // sees a lot, but not far
         narrow: { spread: 10, range: 45 },   // a thin beam that reaches far

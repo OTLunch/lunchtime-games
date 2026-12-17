@@ -108,7 +108,7 @@
                     <tr><td><code>WAIT</code></td><td>Do nothing this turn.</td></tr>
                 </table>
 
-                <h3>Radar (up to 6 looks a turn)</h3>
+                <h3>Radar (up to 50 looks a turn)</h3>
                 <table>
                     <tr><td><code>SCAN WIDE AHEAD</code></td><td>The wide radar: 90° wide, sees 15 squares.</td></tr>
                     <tr><td><code>SCAN NARROW AHEAD</code></td><td>The narrow radar: a thin 10° beam that sees 45 squares.</td></tr>
@@ -191,7 +191,7 @@ NEXT a</pre>
                     <summary><strong>JavaScript</strong> (for experienced programmers)</summary>
                 <p>Your program is written in <strong>JavaScript</strong>. It needs a function called
                     <code>onTurn(robot)</code>. The game calls it once every turn.</p>
-                <p>Each turn your robot can use its <strong>radar</strong> up to 6 times to look around,
+                <p>Each turn your robot can use its <strong>radar</strong> up to 50 times to look around,
                     then chooses <strong>one action</strong>: move, turn, fire or wait. Both robots act at the same
                     moment, then the next turn starts. If your program doesn't choose an action, the robot waits.</p>
 
@@ -203,7 +203,7 @@ NEXT a</pre>
                     <tr><td><code>robot.wait()</code></td><td>Do nothing this turn.</td></tr>
                 </table>
 
-                <h4>Radar (up to 6 looks per turn)</h4>
+                <h4>Radar (up to 50 looks per turn)</h4>
                 <p><code>robot.scan(angle, kind)</code> looks in a direction and tells you the nearest thing it sees.</p>
                 <ul>
                     <li><code>angle</code>: where to point it, compared with where your robot faces.
