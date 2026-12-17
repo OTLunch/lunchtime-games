@@ -21,6 +21,7 @@
                 <input id="map-number" type="number" min="1" max="99999">
             </label>
             <button id="new-map-btn" type="button">🎲 New map</button>
+            <button id="ranked-btn" type="button" class="ranked">🏅 Ranked battle</button>
         </div>
     </header>
 
@@ -49,47 +50,65 @@
 
         <section id="code-side">
             <nav id="code-tabs">
-                <button class="code-tab active" data-panel="0" type="button">🔴 Red's program</button>
-                <button class="code-tab" data-panel="1" type="button">🔵 Blue's program</button>
+                <button class="code-tab active" data-panel="mine" type="button">🔴 My bots</button>
+                <button class="code-tab" data-panel="opponent" type="button">🔵 Opponent</button>
+                <button class="code-tab" data-panel="records" type="button">🏆 Records</button>
                 <button class="code-tab" data-panel="help" type="button">📖 How to program</button>
             </nav>
 
-            <!-- One panel per robot (made from this template by ui.js) -->
-            <template id="bot-panel">
-                <div class="panel bot-panel">
-                    <div class="panel-row">
-                        <label>Name <input class="name-input" type="text" maxlength="16"></label>
-                        <label title="Each robot can keep 3 programs">Program
-                            <select class="slot-select">
-                                <option value="1">1</option>
-                                <option value="2">2</option>
-                                <option value="3">3</option>
-                            </select>
-                        </label>
-                        <label>Language
-                            <select class="lang-select">
-                                <option value="simple">Simple commands</option>
-                                <option value="js">JavaScript</option>
-                            </select>
-                        </label>
-                        <label>Load an example
-                            <select class="example-select"></select>
-                        </label>
-                    </div>
-                    <div class="editor">
-                        <div class="gutter" aria-hidden="true"></div>
-                        <textarea class="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
-                    </div>
-                    <p class="code-note">Each robot keeps 3 programs, saved on this computer as you type. Pick one with <strong>Program</strong>. Changes start when you press ⟲ Reset.</p>
-                    <div class="console-head">Robot's messages <button class="clear-btn" type="button">Clear</button></div>
-                    <div class="console"></div>
+            <!-- Your 3 bots: the red robot -->
+            <div class="panel bot-panel" data-panel="mine" id="my-panel">
+                <div class="panel-row">
+                    <label title="You have 3 bots: pick one to edit and battle with">Bot
+                        <select id="my-bot"></select>
+                    </label>
+                    <label>Name <input id="my-bot-name" type="text" maxlength="16" placeholder="Fred"></label>
+                    <label>Language
+                        <select id="my-lang">
+                            <option value="simple">Simple commands</option>
+                            <option value="js">JavaScript</option>
+                        </select>
+                    </label>
+                    <label>Load an example
+                        <select id="my-example"></select>
+                    </label>
                 </div>
-            </template>
-            <div id="panels"></div>
+                <div class="editor">
+                    <div class="gutter" aria-hidden="true"></div>
+                    <textarea class="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+                </div>
+                <p class="code-note" id="save-note"></p>
+                <div class="console-head">Your bot's messages <button class="clear-btn" type="button">Clear</button></div>
+                <div class="console"></div>
+            </div>
+
+            <!-- Who you battle: the blue robot -->
+            <div class="panel bot-panel hidden" data-panel="opponent" id="opponent-panel">
+                <div class="panel-row">
+                    <label>Opponent <select id="opponent"></select></label>
+                    <button id="opponent-refresh" type="button" class="small" title="Get the latest players' bots">↻ Refresh</button>
+                </div>
+                <p class="opponent-about" id="opponent-about"></p>
+                <div class="editor" id="opponent-editor">
+                    <div class="gutter" aria-hidden="true"></div>
+                    <textarea class="code" readonly spellcheck="false" wrap="off"></textarea>
+                </div>
+                <div class="secret hidden" id="opponent-secret">🔒 This bot's program is secret: work out how to beat it in battle!</div>
+                <div class="console-head">Opponent's messages <button class="clear-btn" type="button">Clear</button></div>
+                <div class="console"></div>
+            </div>
+
+            <!-- Ranked results -->
+            <div class="panel records-panel hidden" data-panel="records" id="records"></div>
 
             <div class="panel help-panel hidden" data-panel="help">
                 <h2>How to program your robot</h2>
-                <p>Pick the <strong>Language</strong> in your robot's tab. <strong>Simple commands</strong> are
+                <p>You have <strong>3 bots</strong> to program, in the <strong>My bots</strong> tab: give each one a name.
+                    Pick who to battle in the <strong>Opponent</strong> tab: a computer bot, one of your own bots for practice,
+                    or another player's bot. A <strong>🏅 Ranked battle</strong> against another player's bot is played on a
+                    fresh random map from start to finish, and counts in the <strong>🏆 Records</strong>.
+                    Other players' programs are secret.</p>
+                <p>Pick the <strong>Language</strong> in the My bots tab. <strong>Simple commands</strong> are
                     explained first; <strong>JavaScript</strong>, for experienced programmers, is further down.</p>
 
                 <h3>Simple commands: how a turn works</h3>
@@ -252,8 +271,7 @@ function onTurn(robot) {
                 <h3>Winning</h3>
                 <p>Knock the other robot out. If both are still going after 3000 turns, the one with more health wins.</p>
                 <h3>Tips</h3>
-                <p>Each robot can keep <strong>3 programs</strong>: pick one with <strong>Program</strong> in its tab.
-                    Try a new idea in Program 2 without losing the one that works.</p>
+                <p>Try a new idea in one of your other bots, and battle it against your best bot (pick it in the Opponent tab) before risking a ranked battle.</p>
                 <p>The map number picks the map: use the same number to test changes to your program fairly.</p>
                 <p>Every map is the same on both sides, turned around the middle, so your enemy starts at the
                     mirror image of your starting spot. (In JavaScript that's <code>100 - robot.x</code>, <code>100 - robot.y</code> on the first turn.)</p>
@@ -261,8 +279,11 @@ function onTurn(robot) {
         </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="../../shared/players.js"></script>
     <script src="engine.js"></script>
     <script src="examples.js"></script>
+    <script src="mybots.js"></script>
     <script src="ui.js"></script>
 </body>
 </html>

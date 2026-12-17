@@ -9,13 +9,14 @@
 // =============================================================
 
 const BOTS = [
-    { team: 'red',  color: '#ff5c5c', glow: 'rgba(255, 92, 92, ', defaultName: 'Red',  defaultExample: 'Hunter' },
-    { team: 'blue', color: '#4fa8ff', glow: 'rgba(79, 168, 255, ', defaultName: 'Blue', defaultExample: 'Spinner' },
+    { team: 'red',  color: '#ff5c5c', glow: 'rgba(255, 92, 92, ' },    // your bot
+    { team: 'blue', color: '#4fa8ff', glow: 'rgba(79, 168, 255, ' },   // the opponent
 ];
 const SPEEDS = [1, 3, 8, 20, 50, 150, Infinity];   // turns per second (Infinity = as fast as possible)
 const TURN_TIME_LIMIT = 300;    // ms a program may think each turn before it's stopped
 const LOAD_TIME_LIMIT = 2000;   // ms to get a program started
 const SAVE = 'codebots.';       // start of the names this game saves things under in the browser
+const COMPUTER_BOTS = ['Hunter', 'Spinner', 'Wanderer', 'Sweeper'];
 
 const canvas = document.getElementById('arena');
 const ctx = canvas.getContext('2d');
@@ -31,134 +32,35 @@ const battle = {
     lastScans: [[], []],        // radar looks from the latest turn, for drawing
     shots: [],                  // recent shots, for drawing: { ..., at: time fired }
 };
+let ranked = null;              // the ranked battle being played, if there is one
+let everyone = [];              // players who have saved bots (from BotStore.everyone)
 
 // =============================================================
-//  The code panels
+//  Program boxes with line numbers, and the message boxes
 // =============================================================
-const panels = [];
-const panelTemplate = document.getElementById('bot-panel');
-
-BOTS.forEach((bot, i) => {
-    const panel = panelTemplate.content.firstElementChild.cloneNode(true);
-    panel.dataset.panel = i;
-    if (i !== 0) panel.classList.add('hidden');
-    document.getElementById('panels').appendChild(panel);
-
-    const nameInput = panel.querySelector('.name-input');
+function makeEditor(panel) {
     const code = panel.querySelector('.code');
     const gutter = panel.querySelector('.gutter');
-    const slotSelect = panel.querySelector('.slot-select');
-    const langSelect = panel.querySelector('.lang-select');
-    const select = panel.querySelector('.example-select');
-    const consoleBox = panel.querySelector('.console');
-    const me = { panel, nameInput, code, gutter, consoleBox, slot: 1, language: 'simple' };
-
-    // Each robot keeps 3 programs ("slots"). Each slot remembers its own language,
-    // and a program for each language, so switching back and forth loses nothing.
-    // (Before there were slots, programs were saved without a slot number: they become Program 1.)
-    const slotKey = () => SAVE + 'slot.' + i;
-    const langKey = slot => SAVE + 'lang.' + i + '.' + slot;
-    const codeKey = (slot, language) => SAVE + 'code.' + i + '.' + slot + '.' + language;
-    const save = () => localStorage.setItem(codeKey(me.slot, me.language), code.value);
-
-    function savedLanguage(slot) {
-        const lang = localStorage.getItem(langKey(slot)) || (slot === 1 ? localStorage.getItem(SAVE + 'lang.' + i) : null);
-        return lang === 'js' ? 'js' : 'simple';
-    }
-    function savedCode(slot, language) {
-        const saved = localStorage.getItem(codeKey(slot, language));
-        if (saved !== null) return saved;
-        if (slot === 1) {
-            const older = localStorage.getItem(SAVE + 'code.' + i + '.' + language)
-                || (language === 'js' ? localStorage.getItem(SAVE + 'code.' + i) : null);
-            if (older) return older;
-        }
-        // A new program starts as this robot's example (Program 1) or a blank one
-        return EXAMPLES[language][slot === 1 ? bot.defaultExample : 'Blank'];
-    }
-
-    function showProgram(slot, language) {
-        me.slot = slot;
-        me.language = language;
-        slotSelect.value = String(slot);
-        langSelect.value = language;
-        localStorage.setItem(slotKey(), slot);
-        localStorage.setItem(langKey(slot), language);
-        code.value = savedCode(slot, language);
-        code.scrollTop = 0;
-        select.innerHTML = '';
-        select.appendChild(new Option('— choose —', ''));
-        Object.keys(EXAMPLES[language]).forEach(name => select.appendChild(new Option(name, name)));
-        showLineNumbers();
-    }
-
-    // Line numbers down the left, kept level with the text as it scrolls
-    me.actionLine = 0;
-    function showLineNumbers() {
+    const me = { panel, code, gutter, consoleBox: panel.querySelector('.console'), actionLine: 0 };
+    me.showLineNumbers = () => {
         const count = code.value.split('\n').length;
         let html = '';
         for (let n = 1; n <= count; n++) html += n === me.actionLine ? `<span class="action-line">${n}</span>\n` : n + '\n';
         gutter.innerHTML = html;
         gutter.scrollTop = code.scrollTop;
-    }
-    me.markLine = line => { if ((line || 0) !== me.actionLine) { me.actionLine = line || 0; showLineNumbers(); } };
+    };
+    me.markLine = line => { if ((line || 0) !== me.actionLine) { me.actionLine = line || 0; me.showLineNumbers(); } };
     code.addEventListener('scroll', () => { gutter.scrollTop = code.scrollTop; });
-
-    nameInput.value = localStorage.getItem(SAVE + 'name.' + i) || bot.defaultName;
-    const startSlot = Math.min(3, Math.max(1, parseInt(localStorage.getItem(slotKey()), 10) || 1));
-    showProgram(startSlot, savedLanguage(startSlot));
-
-    nameInput.addEventListener('input', () => {
-        localStorage.setItem(SAVE + 'name.' + i, nameInput.value);
-        updateScoreboard();
-    });
-    code.addEventListener('input', () => { save(); me.actionLine = 0; showLineNumbers(); });
-    slotSelect.addEventListener('change', () => {
-        save();
-        const slot = Number(slotSelect.value);
-        showProgram(slot, savedLanguage(slot));
-        say(i, `Switched to Program ${slot}. Press ⟲ Reset to use it.`, 'info');
-    });
-    langSelect.addEventListener('change', () => {
-        save();
-        showProgram(me.slot, langSelect.value);
-        say(i, `Program ${me.slot} is now in ${langSelect.value === 'js' ? 'JavaScript' : 'simple commands'}. Press ⟲ Reset to use it.`, 'info');
-    });
-    select.addEventListener('change', () => {
-        const name = select.value;
-        select.value = '';
-        if (!name) return;
-        const example = EXAMPLES[me.language][name];
-        if (code.value.trim() && code.value !== example
-            && !confirm(`Replace ${botName(i)}'s Program ${me.slot} with the ${name} example?`)) return;
-        code.value = example;
-        save();
-        showLineNumbers();
-        say(i, `Loaded the ${name} example into Program ${me.slot}. Press ⟲ Reset to use it.`, 'info');
-    });
-    panel.querySelector('.clear-btn').addEventListener('click', () => { consoleBox.innerHTML = ''; });
-
-    // The Tab key puts in two spaces instead of leaving the box
-    code.addEventListener('keydown', e => {
-        if (e.key !== 'Tab') return;
-        e.preventDefault();
-        const start = code.selectionStart, end = code.selectionEnd;
-        code.setRangeText('  ', start, end, 'end');
-        save();
-        showLineNumbers();
-    });
-
-    panels.push(me);
-});
-
-function botName(i) {
-    return panels[i].nameInput.value.trim() || BOTS[i].defaultName;
+    panel.querySelector('.clear-btn').addEventListener('click', () => { me.consoleBox.innerHTML = ''; });
+    return me;
 }
+const panels = [makeEditor(document.getElementById('my-panel')), makeEditor(document.getElementById('opponent-panel'))];
 
 // Tabs above the panels
 document.querySelectorAll('.code-tab').forEach(tab => tab.addEventListener('click', () => {
     document.querySelectorAll('.code-tab').forEach(t => t.classList.toggle('active', t === tab));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== tab.dataset.panel));
+    if (tab.dataset.panel === 'records') showRecords();
 }));
 
 // A message under a robot's program
@@ -178,6 +80,229 @@ function say(i, text, kind, turn) {
     while (box.childElementCount > 400) box.firstElementChild.remove();
     if (atBottom) box.scrollTop = box.scrollHeight;
 }
+
+// A bit of page, made safely (names people type are shown as text, never as HTML)
+function el(tag, props, ...children) {
+    const e = document.createElement(tag);
+    Object.assign(e, props || {});
+    children.flat().forEach(c => e.append(c instanceof Node ? c : String(c)));
+    return e;
+}
+
+// =============================================================
+//  My bots (the red robot)
+// =============================================================
+const mine = panels[0];
+const myBotSelect = document.getElementById('my-bot');
+const myName = document.getElementById('my-bot-name');
+const myLang = document.getElementById('my-lang');
+const myExample = document.getElementById('my-example');
+const saveNote = document.getElementById('save-note');
+const mySlotKey = SAVE + (BotStore.player ? `player.${BotStore.player.toLowerCase()}.` : '') + 'bot';
+let mySlot = Math.min(BOT_SLOTS, Math.max(1, parseInt(localStorage.getItem(mySlotKey), 10) || 1));
+const myBot = () => BotStore.bots()[mySlot - 1];
+
+BotStore.onStatus(status => {
+    const who = BotStore.player;
+    saveNote.textContent = {
+        local: 'Not signed in: your bots are saved on this computer only. Sign in on the Lunchtime Games page to save them online and play ranked battles.',
+        loading: `Loading ${who}'s bots…`,
+        new: `Your bots will be saved online for ${who} as soon as you change one (give them names!).`,
+        waiting: 'Saving soon…',
+        saving: 'Saving online…',
+        saved: `Your bots are saved online for ${who} ✓  Changes start when you press ⟲ Reset.`,
+        error: 'Couldn\'t save online (no internet?). Your bots are kept on this computer and will be saved online when you next type.',
+        offline: 'Couldn\'t reach the online records (no internet?). Using the copy on this computer.',
+    }[status] || '';
+    saveNote.classList.toggle('problem', status === 'error' || status === 'offline');
+});
+
+function fillBotList() {
+    myBotSelect.innerHTML = '';
+    BotStore.bots().forEach((bot, k) => myBotSelect.appendChild(new Option(`${k + 1}: ${bot.name}`, k + 1)));
+    myBotSelect.value = String(mySlot);
+}
+
+function showMyBot() {
+    const bot = myBot();
+    fillBotList();
+    myName.value = bot.name;
+    myLang.value = bot.language;
+    mine.code.value = bot.code[bot.language];
+    mine.code.scrollTop = 0;
+    myExample.innerHTML = '';
+    myExample.appendChild(new Option('— choose —', ''));
+    Object.keys(EXAMPLES[bot.language]).forEach(name => myExample.appendChild(new Option(name, name)));
+    mine.actionLine = 0;
+    mine.showLineNumbers();
+    updateScoreboard();
+}
+
+function myBotChanged() {
+    BotStore.changed();
+    updateScoreboard();
+}
+
+myBotSelect.addEventListener('change', () => {
+    mySlot = Number(myBotSelect.value);
+    localStorage.setItem(mySlotKey, mySlot);
+    showMyBot();
+    fillOpponents();
+    say(0, `Switched to ${myBot().name}. Press ⟲ Reset to battle with it.`, 'info');
+});
+myName.addEventListener('input', () => {
+    myBot().name = myName.value.trim().slice(0, BOT_NAME_LENGTH) || `Bot ${mySlot}`;
+    myBotSelect.options[mySlot - 1].text = `${mySlot}: ${myBot().name}`;
+    myBotChanged();
+    fillOpponents();
+});
+myLang.addEventListener('change', () => {
+    myBot().language = myLang.value;
+    myBotChanged();
+    showMyBot();
+    say(0, `${myBot().name} is now in ${myLang.value === 'js' ? 'JavaScript' : 'simple commands'}. Press ⟲ Reset to use it.`, 'info');
+});
+myExample.addEventListener('change', () => {
+    const name = myExample.value;
+    myExample.value = '';
+    if (!name) return;
+    const bot = myBot();
+    const example = EXAMPLES[bot.language][name];
+    if (mine.code.value.trim() && mine.code.value !== example
+        && !confirm(`Replace ${bot.name}'s program with the ${name} example?`)) return;
+    mine.code.value = example;
+    bot.code[bot.language] = example;
+    myBotChanged();
+    mine.showLineNumbers();
+    say(0, `Loaded the ${name} example into ${bot.name}. Press ⟲ Reset to use it.`, 'info');
+});
+mine.code.addEventListener('input', () => {
+    const bot = myBot();
+    bot.code[bot.language] = mine.code.value;
+    BotStore.changed();
+    mine.actionLine = 0;
+    mine.showLineNumbers();
+});
+// The Tab key puts in two spaces instead of leaving the box
+mine.code.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || mine.code.readOnly) return;
+    e.preventDefault();
+    mine.code.setRangeText('  ', mine.code.selectionStart, mine.code.selectionEnd, 'end');
+    mine.code.dispatchEvent(new Event('input'));
+});
+// Closing or hiding the page: save online now rather than in a moment
+document.addEventListener('visibilitychange', () => { if (document.hidden) BotStore.saveNow(); });
+
+// =============================================================
+//  The opponent (the blue robot)
+// =============================================================
+const them = panels[1];
+const opponentSelect = document.getElementById('opponent');
+const opponentAbout = document.getElementById('opponent-about');
+const opponentKey = SAVE + (BotStore.player ? `player.${BotStore.player.toLowerCase()}.` : '') + 'opponent';
+
+// The chosen opponent: { kind: 'computer'|'mine'|'player', name, slot, bot }
+function opponent() {
+    const [kind, rest] = (opponentSelect.value || 'computer:Spinner').split(/:(.*)/s);
+    if (kind === 'mine') {
+        const slot = Number(rest);
+        return { kind, slot, bot: BotStore.bots()[slot - 1] };
+    }
+    if (kind === 'player') {
+        const { name, slot } = BotStore.splitKey(rest);
+        const p = everyone.find(x => x.name === name);
+        if (p) return { kind, name, slot, bot: p.bots[slot - 1], record: recordOf(p, slot) };
+    }
+    const name = COMPUTER_BOTS.includes(rest) ? rest : 'Spinner';
+    return { kind: 'computer', name, bot: { name, language: 'simple', code: { simple: EXAMPLES.simple[name] } } };
+}
+
+function recordOf(player, slot) {
+    const r = player.record[slot] || {};
+    return { wins: r.wins || 0, losses: r.losses || 0, draws: r.draws || 0, vs: r.vs || {} };
+}
+const wld = r => `${r.wins} won, ${r.losses} lost, ${r.draws} drawn`;
+
+// Is this one of the default bots nobody has written yet?
+const unwritten = bot => bot.code[bot.language].trim() === EXAMPLES[bot.language].Blank.trim();
+
+function fillOpponents() {
+    const chosen = localStorage.getItem(opponentKey) || 'computer:Spinner';
+    opponentSelect.innerHTML = '';
+    const group = label => opponentSelect.appendChild(el('optgroup', { label }));
+
+    const players = everyone.filter(p => p.name.toLowerCase() !== (BotStore.player || '').toLowerCase());
+    if (players.length) {
+        const g = group('🏅 Players\' bots (ranked battles count)');
+        players.forEach(p => p.bots.forEach((bot, k) => {
+            if (unwritten(bot)) return;
+            const r = recordOf(p, k + 1);
+            g.appendChild(new Option(`${bot.name}  (${p.name})  ${r.wins}-${r.losses}-${r.draws}`, `player:${BotStore.key(p.name, k + 1)}`));
+        }));
+    }
+    const computer = group('💻 Computer bots (practice)');
+    COMPUTER_BOTS.forEach(name => computer.appendChild(new Option(name, `computer:${name}`)));
+    const own = group('🔴 My other bots (practice)');
+    BotStore.bots().forEach((bot, k) => { if (k + 1 !== mySlot) own.appendChild(new Option(bot.name, `mine:${k + 1}`)); });
+
+    opponentSelect.value = chosen;
+    if (!opponentSelect.value) opponentSelect.value = 'computer:Spinner';
+    showOpponent();
+}
+
+function showOpponent() {
+    const o = opponent();
+    const secret = o.kind === 'player';
+    document.getElementById('opponent-editor').classList.toggle('hidden', secret);
+    document.getElementById('opponent-secret').classList.toggle('hidden', !secret);
+    if (secret) {
+        opponentAbout.textContent = `${o.name}'s bot ${o.bot.name}. Ranked record: ${wld(o.record)}.`;
+        them.code.value = '';
+    } else {
+        opponentAbout.textContent = o.kind === 'computer'
+            ? `A computer bot, for practice. Its program is shown so you can learn from it.`
+            : `Your own bot ${o.bot.name}, for practice. Battles against your own bots don't count in the records.`;
+        them.code.value = o.bot.code[o.bot.language];
+    }
+    them.actionLine = 0;
+    them.showLineNumbers();
+    updateScoreboard();
+    updateButtons();
+}
+
+opponentSelect.addEventListener('change', () => {
+    localStorage.setItem(opponentKey, opponentSelect.value);
+    showOpponent();
+    say(1, `Opponent: ${botName(1)}. Press ⟲ Reset to battle it.`, 'info');
+});
+
+async function loadEveryone() {
+    try {
+        everyone = await BotStore.everyone();
+    } catch (error) {
+        console.error('Could not load the players\' bots:', error);
+    }
+    fillOpponents();
+}
+document.getElementById('opponent-refresh').addEventListener('click', loadEveryone);
+
+// The names on the scoreboard
+function botName(i) {
+    if (i === 0) return myBot().name;
+    const o = opponent();
+    if (o.kind === 'player') return `${o.bot.name} (${o.name})`;
+    if (o.kind === 'computer') return `${o.name} (computer)`;
+    return o.bot.name;
+}
+
+// The program each robot runs: { code, language }
+function programFor(i) {
+    const bot = i === 0 ? myBot() : opponent().bot;
+    return { code: bot.code[bot.language], language: bot.language };
+}
+
+// Another player's bot: its program, messages and line numbers stay secret
+const isSecret = i => i === 1 && opponent().kind === 'player';
 
 // =============================================================
 //  Robot brains (one worker each)
@@ -216,7 +341,8 @@ function startBrain(i) {
             stopBrain(i, e.message || 'Your program could not start.');
             resolve();
         };
-        brain.worker.postMessage({ type: 'load', code: panels[i].code.value, language: panels[i].language, grid: battle.map.grid });
+        const program = programFor(i);
+        brain.worker.postMessage({ type: 'load', code: program.code, language: program.language, grid: battle.map.grid });
     });
 }
 
@@ -226,7 +352,8 @@ function stopBrain(i, reason) {
     brain.stopped = true;
     brain.worker.terminate();
     if (brain.pending) brain.pending.done(null);
-    say(i, `⛔ ${reason} ${botName(i)}'s robot will just sit still. Fix the program and press ⟲ Reset.`, 'error');
+    if (isSecret(i)) say(i, `⛔ ${botName(i)}'s program has a mistake in it, so it will just sit still.`, 'error');
+    else say(i, `⛔ ${reason} ${botName(i)} will just sit still. Fix the program and press ⟲ Reset.`, 'error');
 }
 
 // Ask one robot's program for its action this turn
@@ -268,7 +395,7 @@ async function reset() {
     battle.lastScans = [[], []];
     battle.shots = [];
     panels.forEach(p => p.markLine(0));
-    BOTS.forEach((b, i) => say(i, `——— New battle on map #${battle.map.seed} (Program ${panels[i].slot}) ———`, 'info'));
+    BOTS.forEach((b, i) => say(i, `——— ${ranked ? '🏅 Ranked battle' : 'New battle'} on map #${battle.map.seed}: ${botName(0)} vs ${botName(1)} ———`, 'info'));
     setStatus('Getting the programs ready…');
     updateScoreboard();
     await Promise.all(BOTS.map((b, i) => startBrain(i)));
@@ -291,6 +418,7 @@ async function playOneTurn() {
         battle.lastScans[i] = answer ? answer.scans : [];
         if (!answer) return;
         actions[i] = answer.action;
+        if (isSecret(i)) return;    // another player's bot: its messages stay secret
         answer.logs.forEach(l => say(i, l.text, l.error ? 'error' : l.warn ? 'warn' : '', turn));
         // Playing one turn at a time (Step): say which line chose the action
         if (!battle.running && answer.actionLine) say(i, `line ${answer.actionLine}: ${describeAction(answer.action)}` + (answer.vars ? `   (${answer.vars})` : ''), '', turn);
@@ -298,7 +426,7 @@ async function playOneTurn() {
     });
 
     const happened = cbPlayTurn(battle.map.grid, battle.robots, actions);
-    happened.notes.forEach(n => say(n.robot, n.text, 'warn', turn));
+    happened.notes.forEach(n => { if (!isSecret(n.robot)) say(n.robot, n.text, 'warn', turn); });
     const now = performance.now();
     happened.shots.forEach(s => battle.shots.push({ ...s, at: now }));
     battle.turn = turn;
@@ -317,7 +445,7 @@ function describeAction(a) {
 async function run() {
     battle.running = true;
     updateButtons();
-    setStatus('');
+    setStatus(ranked ? ranked.status : '');
     while (battle.running && !battle.result) {
         const started = performance.now();
         await playOneTurn();
@@ -336,8 +464,130 @@ function showResult() {
         const i = BOTS.findIndex(b => b.team === r.winner);
         setStatus(`🏆 ${botName(i)} wins! (${r.reason}, turn ${battle.turn})`);
         const lost = battle.robots.some((robot, j) => j !== i && !robot.alive) ? 'Knocked out.' : 'Time ran out with less health.';
-        BOTS.forEach((b, j) => say(j, j === i ? '🏆 You won!' : lost + ' Better luck next time!', j === i ? 'info' : 'warn'));
+        BOTS.forEach((b, j) => say(j, j === i ? '🏆 Won!' : lost + ' Better luck next time!', j === i ? 'info' : 'warn'));
     }
+    if (ranked) finishRanked();
+}
+
+// =============================================================
+//  Ranked battles: your bot against another player's bot, on a fresh
+//  random map, from start to finish. Only these count in the records.
+// =============================================================
+function rankedProblem() {
+    if (!BotStore.signedIn) return 'Sign in on the Lunchtime Games page to play ranked battles.';
+    if (opponent().kind !== 'player') return 'Pick another player\'s bot in the Opponent tab for a ranked battle.';
+    return null;
+}
+
+async function startRanked() {
+    if (rankedProblem() || ranked) return;
+    const o = opponent();
+    ranked = { mySlot, myName: myBot().name, theirName: o.name, theirSlot: o.slot, theirBot: o.bot.name };
+    lockForRanked(true);
+    await BotStore.saveNow();
+    mapInput.value = 1 + Math.floor(Math.random() * 99999);
+    ranked.status = `🏅 Ranked battle: ${ranked.myName} vs ${ranked.theirBot} (${ranked.theirName}). It counts in the records!`;
+    await reset();
+    run();
+}
+
+async function finishRanked() {
+    const r = ranked;
+    ranked = null;
+    lockForRanked(false);
+    const winner = battle.result.winner;
+    const mine = winner === null ? 'draws' : winner === 'red' ? 'wins' : 'losses';
+    const theirs = { wins: 'losses', losses: 'wins', draws: 'draws' }[mine];
+    const said = { wins: `🏆 ${r.myName} beat ${r.theirBot} (${r.theirName})!`, losses: `${r.theirBot} (${r.theirName}) beat ${r.myName}.`, draws: `🤝 ${r.myName} and ${r.theirBot} (${r.theirName}) drew.` }[mine];
+    setStatus(said + ' Saving to the records…');
+    try {
+        await BotStore.addResult(BotStore.player, r.mySlot, BotStore.key(r.theirName, r.theirSlot), mine);
+        await BotStore.addResult(r.theirName, r.theirSlot, BotStore.key(BotStore.player, r.mySlot), theirs);
+        setStatus(said + ' Saved in the 🏆 Records.');
+    } catch (error) {
+        console.error('Could not save the ranked result:', error);
+        setStatus(said + ' (Couldn\'t save it to the records: no internet?)');
+    }
+    await loadEveryone();
+}
+
+// While a ranked battle is on, nothing can be changed (only Pause and the speed)
+function lockForRanked(on) {
+    ['step-btn', 'reset-btn', 'new-map-btn', 'map-number', 'my-bot', 'my-bot-name', 'my-lang', 'my-example', 'opponent', 'opponent-refresh']
+        .forEach(id => { document.getElementById(id).disabled = on; });
+    mine.code.readOnly = on;
+    document.body.classList.toggle('ranked-on', on);
+    updateButtons();
+}
+
+// =============================================================
+//  Records: how each bot has done in ranked battles
+// =============================================================
+const percent = r => r.wins + r.losses + r.draws ? Math.round(100 * r.wins / (r.wins + r.losses + r.draws)) + '%' : '–';
+const addUp = list => list.reduce((t, r) => ({ wins: t.wins + r.wins, losses: t.losses + r.losses, draws: t.draws + r.draws }), BotStore.emptyRecord());
+
+function recordTable(heads, rows) {
+    return el('table', { className: 'record-table' },
+        el('tr', null, heads.map(h => el('th', null, h))),
+        rows.map(row => el('tr', { className: row.className || '' }, row.cells.map(c => el('td', null, c)))));
+}
+const recordCells = r => [r.wins, r.losses, r.draws, percent(r)];
+
+// Name of another player's bot by its number (names can change, numbers don't)
+function botCalled(key) {
+    const { name, slot } = BotStore.splitKey(key);
+    const p = everyone.find(x => x.name.toLowerCase() === name.toLowerCase());
+    return `${p ? p.bots[slot - 1].name : 'Bot ' + slot} (${name})`;
+}
+
+async function showRecords() {
+    const box = document.getElementById('records');
+    box.replaceChildren(el('p', null, 'Loading the records…'));
+    await loadEveryone();
+    const parts = [el('h2', null, '🏆 Records'),
+        el('p', { className: 'records-note' }, 'Ranked battles against other players\' bots. Practice battles don\'t count.')];
+
+    // My bots, one by one, and all together
+    const me = everyone.find(p => p.name.toLowerCase() === (BotStore.player || '').toLowerCase());
+    if (BotStore.signedIn) {
+        const myRecords = BotStore.bots().map((bot, k) => ({ bot, r: me ? recordOf(me, k + 1) : { ...BotStore.emptyRecord(), vs: {} } }));
+        parts.push(el('h3', null, `${BotStore.player}'s bots`));
+        parts.push(recordTable(['Bot', 'Won', 'Lost', 'Drawn', 'Win %'], [
+            ...myRecords.map(({ bot, r }) => ({ cells: [bot.name, ...recordCells(r)] })),
+            { className: 'total', cells: ['All my bots', ...recordCells(addUp(myRecords.map(x => x.r)))] },
+        ]));
+        myRecords.forEach(({ bot, r }) => {
+            const vs = Object.entries(r.vs);
+            if (!vs.length) return;
+            parts.push(el('details', { className: 'vs' },
+                el('summary', null, `${bot.name} against each opponent`),
+                recordTable(['Opponent bot', 'Won', 'Lost', 'Drawn', 'Win %'],
+                    vs.map(([key, v]) => ({ cells: [botCalled(key), ...recordCells({ ...BotStore.emptyRecord(), ...v })] })))));
+        });
+    } else {
+        parts.push(el('p', null, 'Sign in on the Lunchtime Games page to see your own bots\' records.'));
+    }
+
+    // Every player: all their bots added together
+    const players = everyone.map(p => ({ name: p.name, r: addUp([1, 2, 3].map(slot => recordOf(p, slot))) }))
+        .filter(p => p.r.wins + p.r.losses + p.r.draws > 0)
+        .sort((a, b) => b.r.wins - a.r.wins || a.r.losses - b.r.losses);
+    parts.push(el('h3', null, 'Players (all their bots together)'));
+    parts.push(players.length ? recordTable(['Player', 'Won', 'Lost', 'Drawn', 'Win %'], players.map((p, k) => ({ cells: [(k === 0 ? '⭐ ' : '') + p.name, ...recordCells(p.r)] })))
+        : el('p', null, 'No ranked battles yet. Pick another player\'s bot in the Opponent tab and press 🏅 Ranked battle!'));
+
+    // Every bot
+    const bots = [];
+    everyone.forEach(p => p.bots.forEach((bot, k) => {
+        const r = recordOf(p, k + 1);
+        if (r.wins + r.losses + r.draws) bots.push({ name: bot.name, player: p.name, r });
+    }));
+    bots.sort((a, b) => b.r.wins - a.r.wins || a.r.losses - b.r.losses);
+    if (bots.length) {
+        parts.push(el('h3', null, 'Bots'));
+        parts.push(recordTable(['Bot', 'Player', 'Won', 'Lost', 'Drawn', 'Win %'], bots.map((b, k) => ({ cells: [(k === 0 ? '⭐ ' : '') + b.name, b.player, ...recordCells(b.r)] }))));
+    }
+    box.replaceChildren(...parts);
 }
 
 // =============================================================
@@ -349,8 +599,12 @@ function setStatus(text) {
 
 function updateButtons() {
     const start = document.getElementById('start-btn');
-    start.textContent = battle.running ? '⏸ Pause' : battle.result ? '▶ Play again' : '▶ Start';
-    document.getElementById('step-btn').disabled = battle.running || !!battle.result;
+    start.textContent = battle.running ? '⏸ Pause' : ranked && battle.turn ? '▶ Carry on' : battle.result ? '▶ Play again' : '▶ Start';
+    document.getElementById('step-btn').disabled = !!ranked || battle.running || !!battle.result;
+    const rankedButton = document.getElementById('ranked-btn');
+    const problem = rankedProblem();
+    rankedButton.disabled = !!ranked || !!problem;
+    rankedButton.title = problem || 'Battle this player\'s bot on a fresh random map. The result counts in the records.';
 }
 
 function updateScoreboard() {
@@ -376,6 +630,7 @@ document.getElementById('start-btn').addEventListener('click', async () => {
     if (battle.result) await reset();
     run();
 });
+document.getElementById('ranked-btn').addEventListener('click', startRanked);
 document.getElementById('step-btn').addEventListener('click', () => playOneTurn().then(updateButtons));
 document.getElementById('reset-btn').addEventListener('click', reset);
 
@@ -515,5 +770,15 @@ requestAnimationFrame(draw);
 // =============================================================
 //  Start
 // =============================================================
+BotStore.loadLocal();
+showMyBot();
+fillOpponents();
 updateButtons();
 reset();
+// Then the online copies: my bots (if signed in) and everyone else's
+(async () => {
+    const before = JSON.stringify(BotStore.bots());
+    await BotStore.loadOnline();
+    if (JSON.stringify(BotStore.bots()) !== before) { showMyBot(); reset(); }
+    await loadEveryone();
+})();
