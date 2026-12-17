@@ -113,10 +113,11 @@ importScripts('engine.js', 'simple.js');
             },
         });
 
-        let actionLine = null;
+        let actionLine = null, vars = '';
         if (simple) {
             const done = simpleRunTurn(simple, robot, text => note({ warn: true, text }));
             actionLine = done && done.line;
+            vars = simpleShowVariables(simple);
         } else if (onTurn) {
             try {
                 onTurn(robot);
@@ -124,7 +125,7 @@ importScripts('engine.js', 'simple.js');
                 note({ error: true, text: explain(error) });
             }
         }
-        return { action: action || { type: 'wait' }, actionLine, logs, scans };
+        return { action: action || { type: 'wait' }, actionLine, vars, logs, scans };
     }
 
     self.onmessage = (e) => {

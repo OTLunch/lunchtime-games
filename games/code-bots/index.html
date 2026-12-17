@@ -149,11 +149,42 @@ attack:
 FIRE</pre>
                 <p><code>SAY</code> writes a message under your program, like <code>SAY I see something</code> (it adds what the radar saw).</p>
 
+                <h3>Variables: remembering things</h3>
+                <p>A <strong>variable</strong> is a name that holds a number. Every variable starts at 0, and
+                    <strong>keeps its value from turn to turn</strong> (until ⟲ Reset). Give it a value with <code>SET</code>:</p>
+<pre>SET lost = lost + 1
+IF lost &gt; 40 THEN TURN RIGHT 30</pre>
+                <p>Maths: <code>+</code> <code>-</code> <code>*</code> <code>/</code> and brackets, like <code>SET a = (b + 5) * 2</code>.
+                    A variable can go anywhere a number goes: <code>TURN LEFT a</code>, <code>SCAN NARROW RIGHT a</code>,
+                    <code>IF a &gt;= b THEN FIRE</code>. (<code>LET</code> works the same as <code>SET</code>.)</p>
+                <p>Your robot's own numbers can be used too, but not changed:</p>
+                <table>
+                    <tr><td><code>DISTANCE</code></td><td>How far away the last radar look's thing is.</td></tr>
+                    <tr><td><code>HEALTH</code></td><td>Your robot's health.</td></tr>
+                    <tr><td><code>X</code>, <code>Y</code></td><td>Where it is (0 to 100; X goes right, Y goes down).</td></tr>
+                    <tr><td><code>HEADING</code></td><td>Which way it faces: 0 up, 90 right, 180 down, 270 left.</td></tr>
+                    <tr><td><code>TURN</code></td><td>The turn number.</td></tr>
+                    <tr><td><code>RELOAD</code></td><td>Turns until it can fire again (0 = ready).</td></tr>
+                </table>
+
+                <h3>Loops: FOR … NEXT</h3>
+                <p>A loop repeats the lines between <code>FOR</code> and <code>NEXT</code>, counting as it goes.
+                    Radar looks are free, so a loop can sweep the radar in a single turn:</p>
+<pre>FOR a = -60 TO 60 STEP 10
+  SCAN NARROW RIGHT a
+  IF SEE ENEMY THEN GOTO found
+NEXT a</pre>
+                <p>This looks at -60 (left), -50, -40 … up to 60 (right). <code>STEP</code> is how much to count by each time
+                    (leave it out to count by 1; <code>STEP -1</code> counts down). If <code>GOTO</code> leaves the loop early,
+                    <code>a</code> still holds the angle where the enemy was found. See the <strong>Sweeper</strong> example.</p>
+                <p>A turn may run up to 1000 lines; a loop or <code>GOTO</code> that goes round forever is stopped with a message.</p>
+
                 <h3>Finding mistakes</h3>
                 <p>Mistakes show in red under your program with the line number, like
                     <em>Line 4: I don't know the command "MOOVE". Did you mean MOVE?</em>
                     Press <strong>Step</strong> to play one turn at a time: it shows which line chose each turn's action,
-                    and that line's number lights up orange beside your program.
+                    and that line's number lights up orange beside your program. It also shows your variables, like
+                    <em>line 19: FORWARD (lost=12, a=70)</em>.
                     On the arena, the coloured fans show where each robot pointed its radar that turn, and a line flashes when it fires.</p>
 
                 <details class="js-help">

@@ -198,14 +198,59 @@ change:
 IF CHANCE 50 THEN TURN LEFT 30 ELSE TURN RIGHT 30
 `,
 
+    'Sweeper': `# SWEEPER
+# Shows off variables and a FOR loop.
+# Every turn it sweeps its thin radar beam across the front,
+# 10 degrees at a time, and remembers how long since it last
+# saw the enemy. (The sweep uses 13 radar looks a turn.)
+
+# Sweep from 60 degrees left (-60) to 60 degrees right
+FOR a = -60 TO 60 STEP 10
+  SCAN NARROW RIGHT a
+  IF SEE ENEMY THEN GOTO found
+NEXT a
+
+# Not found: count the turns since we last saw it
+SET lost = lost + 1
+IF lost > 40 THEN GOTO turnaround
+IF BUMPED THEN TURN LEFT 30
+IF CHANCE 3 THEN TURN RIGHT 30
+FORWARD
+
+turnaround:
+# Nothing seen for 40 turns: turn half way round
+# (6 turns of 30 degrees), then explore again
+SET spin = spin + 1
+IF spin >= 6 THEN SET lost = 0
+IF spin >= 6 THEN SET spin = 0
+TURN RIGHT 30
+
+found:
+SET lost = 0
+# The loop stopped with a = the angle where the enemy is.
+# Turn toward it (a minus number turns left).
+IF a <> 0 THEN TURN RIGHT a
+
+# Straight ahead: peek just left and right to line up exactly
+SCAN NARROW LEFT 4
+IF NOT SEE ENEMY THEN TURN RIGHT 3
+SCAN NARROW RIGHT 4
+IF NOT SEE ENEMY THEN TURN LEFT 3
+IF READY AND DISTANCE <= 25 THEN FIRE
+IF DISTANCE > 15 THEN FORWARD
+WAIT
+`,
+
     'Blank': `# MY ROBOT
 # Each turn the program starts at the top and runs down until
 # it reaches an action. Actions:
 #   FORWARD   BACK   TURN LEFT 10   TURN RIGHT 10   FIRE   WAIT
-# Radar (up to 6 looks a turn):
+# Radar:
 #   SCAN WIDE AHEAD    SCAN NARROW LEFT 20    ...
 # Checks:
 #   IF SEE ENEMY THEN FIRE
+# Variables (remembered from turn to turn) and loops:
+#   SET count = count + 1      FOR a = 1 TO 5 ... NEXT a
 # See "How to program" for everything your robot can do.
 
 SCAN NARROW AHEAD

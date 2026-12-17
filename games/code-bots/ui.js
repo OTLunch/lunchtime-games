@@ -293,7 +293,7 @@ async function playOneTurn() {
         actions[i] = answer.action;
         answer.logs.forEach(l => say(i, l.text, l.error ? 'error' : l.warn ? 'warn' : '', turn));
         // Playing one turn at a time (Step): say which line chose the action
-        if (!battle.running && answer.actionLine) say(i, `line ${answer.actionLine}: ${describeAction(answer.action)}`, '', turn);
+        if (!battle.running && answer.actionLine) say(i, `line ${answer.actionLine}: ${describeAction(answer.action)}` + (answer.vars ? `   (${answer.vars})` : ''), '', turn);
         panels[i].markLine(battle.running ? 0 : answer.actionLine);
     });
 
