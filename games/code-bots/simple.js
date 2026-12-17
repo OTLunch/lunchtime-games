@@ -157,6 +157,7 @@ function readCommand(r, gotos) {
         }
         case 'IF': {
             const test = readCondition(r);
+            if (peek(r) === ')') throw new SimpleError(r.line, 'there\'s a ")" without a "(" to match it.');
             if (take(r) !== 'THEN') throw new SimpleError(r.line, 'IF needs THEN, like IF SEE ENEMY THEN FIRE.');
             const then = readCommand(r, gotos);
             let otherwise = null;
@@ -190,7 +191,8 @@ function simpleDistance(a, b) {
     return d[a.length][b.length];
 }
 
-// Conditions: SEE ENEMY, DISTANCE < 25, READY, NOT ..., ... AND ..., ... OR ...
+// Conditions: SEE ENEMY, DISTANCE < 25, READY, NOT ..., ... AND ..., ... OR ..., ( ... )
+// AND and OR are worked out from left to right; brackets change the order.
 function readCondition(r) {
     let test = readTest(r);
     while (peek(r) === 'AND' || peek(r) === 'OR') {
@@ -205,6 +207,12 @@ function readTest(r) {
     switch (word) {
         case 'NOT':
             return { type: 'not', test: readTest(r) };
+        case '(': {
+            // Brackets group checks: IF (SEE OBSTACLE OR SEE WALL) AND DISTANCE < 5 THEN ...
+            const inside = readCondition(r);
+            if (take(r) !== ')') throw new SimpleError(r.line, 'a bracket "(" was opened but not closed with ")".');
+            return inside;
+        }
         case 'SEE': {
             const thing = take(r);
             const things = { ENEMY: 'enemy', OBSTACLE: 'obstacle', WALL: 'wall', NOTHING: 'nothing', FRIEND: 'friend' };

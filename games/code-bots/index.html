@@ -129,7 +129,10 @@
                     <tr><td><code>HIT</code></td><td>Your robot was shot last turn.</td></tr>
                     <tr><td><code>HEALTH &lt; 50</code></td><td>Your robot's health (starts at 100).</td></tr>
                     <tr><td><code>CHANCE 20</code></td><td>True 20% of the time, at random.</td></tr>
-                    <tr><td><code>NOT</code>, <code>AND</code>, <code>OR</code></td><td><code>IF NOT SEE ENEMY THEN TURN RIGHT 10</code><br><code>IF SEE ENEMY AND READY THEN FIRE</code></td></tr>
+                    <tr><td><code>NOT</code>, <code>AND</code>, <code>OR</code></td><td><code>IF NOT SEE ENEMY THEN TURN RIGHT 10</code><br><code>IF SEE ENEMY AND READY THEN FIRE</code><br>
+                        AND and OR are worked out from left to right.</td></tr>
+                    <tr><td><code>( )</code></td><td>Brackets group checks, to make clear what goes together:<br>
+                        <code>IF (SEE OBSTACLE OR SEE WALL) AND DISTANCE &lt; 5 THEN TURN RIGHT</code></td></tr>
                 </table>
 <pre>SCAN NARROW AHEAD
 IF SEE ENEMY AND READY AND DISTANCE &lt;= 25 THEN FIRE
