@@ -508,7 +508,9 @@ async function finishRanked() {
         console.error('Could not save the ranked result:', error);
         setStatus(said + ' (Couldn\'t save it to the records: no internet?)');
     }
-    await loadEveryone();
+    // If the Records page is showing, redraw it with the new result
+    if (!document.getElementById('records').classList.contains('hidden')) await showRecords();
+    else await loadEveryone();
 }
 
 // While a ranked battle is on, nothing can be changed (only Pause and the speed)
@@ -542,7 +544,7 @@ function botCalled(key) {
 
 async function showRecords() {
     const box = document.getElementById('records');
-    box.replaceChildren(el('p', null, 'Loading the records…'));
+    if (!box.childElementCount) box.replaceChildren(el('p', null, 'Loading the records…'));   // (a redraw keeps the old page until the new one is ready)
     await loadEveryone();
     const parts = [el('h2', null, '🏆 Records'),
         el('p', { className: 'records-note' }, 'Ranked battles against other players\' bots. Practice battles don\'t count.')];
@@ -587,7 +589,12 @@ async function showRecords() {
         parts.push(el('h3', null, 'Bots'));
         parts.push(recordTable(['Bot', 'Player', 'Won', 'Lost', 'Drawn', 'Win %'], bots.map((b, k) => ({ cells: [(k === 0 ? '⭐ ' : '') + b.name, b.player, ...recordCells(b.r)] }))));
     }
+    // Keep opened "against each opponent" lists open, and the same place on the page
+    const wasOpen = new Set([...box.querySelectorAll('details[open] summary')].map(s => s.textContent));
+    const scrolled = box.scrollTop;
     box.replaceChildren(...parts);
+    box.querySelectorAll('details').forEach(d => { if (wasOpen.has(d.querySelector('summary').textContent)) d.open = true; });
+    box.scrollTop = scrolled;
 }
 
 // =============================================================
