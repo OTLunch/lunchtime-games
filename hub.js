@@ -11,6 +11,7 @@ const GAMES = {
     'lunar-lander': 'games/lunar-lander/index.html',
     'tank-wars':    'games/tank-wars/index.html',
     'maze':         'games/maze/index.html',
+    'code-bots':    'games/code-bots/index.html',
 };
 const LAST_TAB_KEY = 'lunchtime.lastTab';
 

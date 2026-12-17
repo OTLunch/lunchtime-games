@@ -192,6 +192,7 @@ mine.code.addEventListener('keydown', e => {
 });
 // Closing or hiding the page: save online now rather than in a moment
 document.addEventListener('visibilitychange', () => { if (document.hidden) BotStore.saveNow(); });
+window.addEventListener('pagehide', () => BotStore.saveNow());   // also when the hub reloads the game (Switch player)
 
 // =============================================================
 //  The opponent (the blue robot)
