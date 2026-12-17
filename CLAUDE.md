@@ -46,7 +46,11 @@ Serve the folder, for example `npx --yes http-server -p 8090 -c-1` in this folde
 
 ### Phase 3 — More games
 - [x] Tilt Maze: built and tested in the browser pane (keys, pretend tilt, a stand-in save) on 2026-12-16
-- [ ] Larry tries the tilt on his phone and says how it feels (speed, sensitivity)
+- [x] Larry tried the tilt on his Pixel and his wife's iPad: works (2026-12-16)
+- [ ] **Code Bots** (robot programming battle), started 2026-12-16. **Local only, on git branch `code-bots` (never pushed): Larry wants it kept off the live site until it's a good working model.** Open at http://localhost:8090/games/code-bots/ (not in the hub yet). Live-site fixes go on `master`: switch back with `git switch master` first.
+
+#### Code Bots (`games/code-bots/`)
+Two players each write a JavaScript `onTurn(robot)`; robots fight on a 100×100 arena with random obstacles (the same on both sides, turned around the middle; the map number picks the map). Each turn a robot may use the radar 3 times, then chooses one action (move 1, turn ≤30°, fire, wait); both act at once. Radar `scan(angle, 'wide'|'narrow')`: wide 90°/15 squares, narrow 10°/45; returns `{ what: 'enemy'|'obstacle'|'wall'|'nothing'|'friend', distance }` only (no exact angle, Larry's choice), robots first. Shots reach 25, hit within 1 square of a robot's middle, 20 damage, 8 turns to reload. 3000 turns max. Files: `engine.js` (rules, also loads in Node for tests), `worker.js` (each program runs in its own worker; 0.3 s per turn or it's stopped; errors show with line numbers), `ui.js` (screen, battle loop, drawing), `examples.js` (Hunter, Spinner, Wanderer, Blank). Programs, names, map and speed are saved in the browser (`codebots.*`), no Supabase yet. Ideas for later from Larry: teams of 2 or 4 that talk to each other; maybe real-time instead of turns.
 
 ## Current Status
 > **2026-12-15:** Live at https://lunchtime-games.netlify.app with all three games connected and players and stats online in Supabase. Next: share the link with family and friends. (Larry decided not to bring the stand-alone Lunar Lander's old pilot records across.)
