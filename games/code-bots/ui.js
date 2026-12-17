@@ -225,7 +225,12 @@ function recordOf(player, slot) {
 const wld = r => `${r.wins} won, ${r.losses} lost, ${r.draws} drawn`;
 
 // Is this one of the default bots nobody has written yet?
-const unwritten = bot => bot.code[bot.language].trim() === EXAMPLES[bot.language].Blank.trim();
+// (empty, only notes, or the untouched Blank example)
+const unwritten = bot => {
+    const code = bot.code[bot.language].trim();
+    const withoutNotes = code.split('\n').filter(l => !/^\s*(#|\/\/)/.test(l) && l.trim()).join('');
+    return !withoutNotes || code === EXAMPLES[bot.language].Blank.trim();
+};
 
 function fillOpponents() {
     const chosen = localStorage.getItem(opponentKey) || 'computer:Spinner';
