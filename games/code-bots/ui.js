@@ -46,39 +46,83 @@ BOTS.forEach((bot, i) => {
 
     const nameInput = panel.querySelector('.name-input');
     const code = panel.querySelector('.code');
+    const gutter = panel.querySelector('.gutter');
+    const slotSelect = panel.querySelector('.slot-select');
     const langSelect = panel.querySelector('.lang-select');
     const select = panel.querySelector('.example-select');
     const consoleBox = panel.querySelector('.console');
-    const me = { panel, nameInput, code, consoleBox, language: 'simple' };
+    const me = { panel, nameInput, code, gutter, consoleBox, slot: 1, language: 'simple' };
 
-    // Each language keeps its own saved program
-    const codeKey = () => SAVE + 'code.' + i + '.' + me.language;
-    const save = () => localStorage.setItem(codeKey(), code.value);
-    function showLanguage(language) {
-        me.language = language;
-        langSelect.value = language;
-        localStorage.setItem(SAVE + 'lang.' + i, language);
-        const examples = EXAMPLES[language];
-        // (programs saved before there was a choice of language were JavaScript)
-        const old = language === 'js' ? localStorage.getItem(SAVE + 'code.' + i) : null;
-        code.value = localStorage.getItem(codeKey()) || old || examples[bot.defaultExample];
-        select.innerHTML = '';
-        select.appendChild(new Option('— choose —', ''));
-        Object.keys(examples).forEach(name => select.appendChild(new Option(name, name)));
+    // Each robot keeps 3 programs ("slots"). Each slot remembers its own language,
+    // and a program for each language, so switching back and forth loses nothing.
+    // (Before there were slots, programs were saved without a slot number: they become Program 1.)
+    const slotKey = () => SAVE + 'slot.' + i;
+    const langKey = slot => SAVE + 'lang.' + i + '.' + slot;
+    const codeKey = (slot, language) => SAVE + 'code.' + i + '.' + slot + '.' + language;
+    const save = () => localStorage.setItem(codeKey(me.slot, me.language), code.value);
+
+    function savedLanguage(slot) {
+        const lang = localStorage.getItem(langKey(slot)) || (slot === 1 ? localStorage.getItem(SAVE + 'lang.' + i) : null);
+        return lang === 'js' ? 'js' : 'simple';
+    }
+    function savedCode(slot, language) {
+        const saved = localStorage.getItem(codeKey(slot, language));
+        if (saved !== null) return saved;
+        if (slot === 1) {
+            const older = localStorage.getItem(SAVE + 'code.' + i + '.' + language)
+                || (language === 'js' ? localStorage.getItem(SAVE + 'code.' + i) : null);
+            if (older) return older;
+        }
+        // A new program starts as this robot's example (Program 1) or a blank one
+        return EXAMPLES[language][slot === 1 ? bot.defaultExample : 'Blank'];
     }
 
+    function showProgram(slot, language) {
+        me.slot = slot;
+        me.language = language;
+        slotSelect.value = String(slot);
+        langSelect.value = language;
+        localStorage.setItem(slotKey(), slot);
+        localStorage.setItem(langKey(slot), language);
+        code.value = savedCode(slot, language);
+        code.scrollTop = 0;
+        select.innerHTML = '';
+        select.appendChild(new Option('— choose —', ''));
+        Object.keys(EXAMPLES[language]).forEach(name => select.appendChild(new Option(name, name)));
+        showLineNumbers();
+    }
+
+    // Line numbers down the left, kept level with the text as it scrolls
+    me.actionLine = 0;
+    function showLineNumbers() {
+        const count = code.value.split('\n').length;
+        let html = '';
+        for (let n = 1; n <= count; n++) html += n === me.actionLine ? `<span class="action-line">${n}</span>\n` : n + '\n';
+        gutter.innerHTML = html;
+        gutter.scrollTop = code.scrollTop;
+    }
+    me.markLine = line => { if ((line || 0) !== me.actionLine) { me.actionLine = line || 0; showLineNumbers(); } };
+    code.addEventListener('scroll', () => { gutter.scrollTop = code.scrollTop; });
+
     nameInput.value = localStorage.getItem(SAVE + 'name.' + i) || bot.defaultName;
-    showLanguage(localStorage.getItem(SAVE + 'lang.' + i) === 'js' ? 'js' : 'simple');
+    const startSlot = Math.min(3, Math.max(1, parseInt(localStorage.getItem(slotKey()), 10) || 1));
+    showProgram(startSlot, savedLanguage(startSlot));
 
     nameInput.addEventListener('input', () => {
         localStorage.setItem(SAVE + 'name.' + i, nameInput.value);
         updateScoreboard();
     });
-    code.addEventListener('input', save);
+    code.addEventListener('input', () => { save(); me.actionLine = 0; showLineNumbers(); });
+    slotSelect.addEventListener('change', () => {
+        save();
+        const slot = Number(slotSelect.value);
+        showProgram(slot, savedLanguage(slot));
+        say(i, `Switched to Program ${slot}. Press ⟲ Reset to use it.`, 'info');
+    });
     langSelect.addEventListener('change', () => {
         save();
-        showLanguage(langSelect.value);
-        say(i, `Switched to ${langSelect.value === 'js' ? 'JavaScript' : 'simple commands'}. Press ⟲ Reset to use this program.`, 'info');
+        showProgram(me.slot, langSelect.value);
+        say(i, `Program ${me.slot} is now in ${langSelect.value === 'js' ? 'JavaScript' : 'simple commands'}. Press ⟲ Reset to use it.`, 'info');
     });
     select.addEventListener('change', () => {
         const name = select.value;
@@ -86,10 +130,11 @@ BOTS.forEach((bot, i) => {
         if (!name) return;
         const example = EXAMPLES[me.language][name];
         if (code.value.trim() && code.value !== example
-            && !confirm(`Replace ${botName(i)}'s program with the ${name} example?`)) return;
+            && !confirm(`Replace ${botName(i)}'s Program ${me.slot} with the ${name} example?`)) return;
         code.value = example;
         save();
-        say(i, `Loaded the ${name} example. Press ⟲ Reset to use it.`, 'info');
+        showLineNumbers();
+        say(i, `Loaded the ${name} example into Program ${me.slot}. Press ⟲ Reset to use it.`, 'info');
     });
     panel.querySelector('.clear-btn').addEventListener('click', () => { consoleBox.innerHTML = ''; });
 
@@ -100,6 +145,7 @@ BOTS.forEach((bot, i) => {
         const start = code.selectionStart, end = code.selectionEnd;
         code.setRangeText('  ', start, end, 'end');
         save();
+        showLineNumbers();
     });
 
     panels.push(me);
@@ -221,7 +267,8 @@ async function reset() {
     battle.result = null;
     battle.lastScans = [[], []];
     battle.shots = [];
-    BOTS.forEach((b, i) => say(i, `——— New battle on map #${battle.map.seed} ———`, 'info'));
+    panels.forEach(p => p.markLine(0));
+    BOTS.forEach((b, i) => say(i, `——— New battle on map #${battle.map.seed} (Program ${panels[i].slot}) ———`, 'info'));
     setStatus('Getting the programs ready…');
     updateScoreboard();
     await Promise.all(BOTS.map((b, i) => startBrain(i)));
@@ -247,6 +294,7 @@ async function playOneTurn() {
         answer.logs.forEach(l => say(i, l.text, l.error ? 'error' : l.warn ? 'warn' : '', turn));
         // Playing one turn at a time (Step): say which line chose the action
         if (!battle.running && answer.actionLine) say(i, `line ${answer.actionLine}: ${describeAction(answer.action)}`, '', turn);
+        panels[i].markLine(battle.running ? 0 : answer.actionLine);
     });
 
     const happened = cbPlayTurn(battle.map.grid, battle.robots, actions);

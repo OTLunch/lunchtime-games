@@ -59,6 +59,13 @@
                 <div class="panel bot-panel">
                     <div class="panel-row">
                         <label>Name <input class="name-input" type="text" maxlength="16"></label>
+                        <label title="Each robot can keep 3 programs">Program
+                            <select class="slot-select">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                            </select>
+                        </label>
                         <label>Language
                             <select class="lang-select">
                                 <option value="simple">Simple commands</option>
@@ -69,8 +76,11 @@
                             <select class="example-select"></select>
                         </label>
                     </div>
-                    <textarea class="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-                    <p class="code-note">Your program is saved on this computer as you type. Changes start when you press ⟲ Reset.</p>
+                    <div class="editor">
+                        <div class="gutter" aria-hidden="true"></div>
+                        <textarea class="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+                    </div>
+                    <p class="code-note">Each robot keeps 3 programs, saved on this computer as you type. Pick one with <strong>Program</strong>. Changes start when you press ⟲ Reset.</p>
                     <div class="console-head">Robot's messages <button class="clear-btn" type="button">Clear</button></div>
                     <div class="console"></div>
                 </div>
@@ -139,7 +149,8 @@ FIRE</pre>
                 <h3>Finding mistakes</h3>
                 <p>Mistakes show in red under your program with the line number, like
                     <em>Line 4: I don't know the command "MOOVE". Did you mean MOVE?</em>
-                    Press <strong>Step</strong> to play one turn at a time: it shows which line chose each turn's action.
+                    Press <strong>Step</strong> to play one turn at a time: it shows which line chose each turn's action,
+                    and that line's number lights up orange beside your program.
                     On the arena, the coloured fans show where each robot pointed its radar that turn, and a line flashes when it fires.</p>
 
                 <details class="js-help">
@@ -207,6 +218,8 @@ function onTurn(robot) {
                 <h3>Winning</h3>
                 <p>Knock the other robot out. If both are still going after 3000 turns, the one with more health wins.</p>
                 <h3>Tips</h3>
+                <p>Each robot can keep <strong>3 programs</strong>: pick one with <strong>Program</strong> in its tab.
+                    Try a new idea in Program 2 without losing the one that works.</p>
                 <p>The map number picks the map: use the same number to test changes to your program fairly.</p>
                 <p>Every map is the same on both sides, turned around the middle, so your enemy starts at the
                     mirror image of your starting spot. (In JavaScript that's <code>100 - robot.x</code>, <code>100 - robot.y</code> on the first turn.)</p>

@@ -258,14 +258,45 @@ main {
     color: #eee;
 }
 
-.code {
+/* The program box: line numbers (the gutter) on the left, the text on the right */
+.editor {
     flex: 2;
     min-height: 160px;
-    resize: none;
-    padding: 10px;
+    display: flex;
     border: 1px solid #444a66;
     border-radius: 6px;
     background: #0e1018;
+    overflow: hidden;
+}
+
+.editor:focus-within { border-color: #ff7a59; }
+
+.gutter {
+    flex: none;
+    min-width: 2.6em;
+    padding: 10px 8px 10px 6px;
+    overflow: hidden;
+    text-align: right;
+    background: #151826;
+    border-right: 1px solid #2b3047;
+    color: #5d6488;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre;
+    user-select: none;
+}
+
+.gutter .action-line { color: #ff7a59; font-weight: bold; }
+
+.code {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+    padding: 10px;
+    border: none;
+    outline: none;
+    background: transparent;
     color: #e6e6e6;
     font-family: Consolas, 'Courier New', monospace;
     font-size: 13px;
