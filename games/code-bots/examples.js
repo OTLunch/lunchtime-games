@@ -1,9 +1,10 @@
 // =============================================================
 //  CODE BOTS: example robot programs
 //
-//  Starting points to learn from, copy and improve.
+//  Starting points to learn from, copy and improve: in simple
+//  commands (SIMPLE_EXAMPLES) and in JavaScript (JS_EXAMPLES).
 // =============================================================
-const EXAMPLES = {
+const JS_EXAMPLES = {
     'Hunter': `// HUNTER
 // Explores the arena. When the radar finds the enemy, it lines up
 // carefully, drives closer, and fires.
@@ -128,3 +129,89 @@ function onTurn(robot) {
 }
 `,
 };
+
+const SIMPLE_EXAMPLES = {
+    'Hunter': `# HUNTER
+# Each turn the program starts again at the top and runs down
+# until it reaches an action: FORWARD, BACK, TURN, FIRE or WAIT.
+# (Lines starting with # are notes for people. The robot skips them.)
+
+# Look straight ahead with the long, thin radar beam
+SCAN NARROW AHEAD
+IF SEE ENEMY THEN GOTO aim
+
+# Not straight ahead. Is it off to one side?
+SCAN WIDE LEFT 50
+IF SEE ENEMY THEN TURN LEFT 10
+SCAN WIDE RIGHT 50
+IF SEE ENEMY THEN TURN RIGHT 10
+
+# Nobody in sight: explore
+IF BUMPED THEN TURN RIGHT 30
+IF CHANCE 3 THEN TURN LEFT 30
+FORWARD
+
+aim:
+# The beam is 10 degrees wide, so the enemy may be a little off
+# to one side. Peek just left and just right to line up exactly.
+SCAN NARROW LEFT 4
+IF NOT SEE ENEMY THEN TURN RIGHT 3
+SCAN NARROW RIGHT 4
+IF NOT SEE ENEMY THEN TURN LEFT 3
+
+# Lined up!
+IF READY AND DISTANCE <= 25 THEN FIRE
+IF DISTANCE > 15 THEN FORWARD
+WAIT
+`,
+
+    'Spinner': `# SPINNER
+# Stays in one place, sweeping its long radar beam around
+# like a lighthouse. When the beam finds the enemy, it lines
+# up and fires.
+
+SCAN NARROW AHEAD
+IF NOT SEE ENEMY THEN TURN RIGHT 10
+
+# Found it! Peek just left and just right to line up exactly
+SCAN NARROW LEFT 4
+IF NOT SEE ENEMY THEN TURN RIGHT 3
+SCAN NARROW RIGHT 4
+IF NOT SEE ENEMY THEN TURN LEFT 3
+
+IF READY AND DISTANCE <= 25 THEN FIRE
+WAIT
+`,
+
+    'Wanderer': `# WANDERER
+# Drives around, turns when something is in the way, and
+# fires if it happens to see an enemy straight ahead.
+
+SCAN NARROW AHEAD
+IF SEE ENEMY AND READY AND DISTANCE <= 25 THEN FIRE
+IF BUMPED THEN GOTO change
+IF DISTANCE < 2 THEN GOTO change
+FORWARD
+
+change:
+# Turn left or right, 50/50
+IF CHANCE 50 THEN TURN LEFT 30 ELSE TURN RIGHT 30
+`,
+
+    'Blank': `# MY ROBOT
+# Each turn the program starts at the top and runs down until
+# it reaches an action. Actions:
+#   FORWARD   BACK   TURN LEFT 10   TURN RIGHT 10   FIRE   WAIT
+# Radar (up to 3 looks a turn):
+#   SCAN WIDE AHEAD    SCAN NARROW LEFT 20    ...
+# Checks:
+#   IF SEE ENEMY THEN FIRE
+# See "How to program" for everything your robot can do.
+
+SCAN NARROW AHEAD
+SAY I'm looking
+WAIT
+`,
+};
+
+const EXAMPLES = { simple: SIMPLE_EXAMPLES, js: JS_EXAMPLES };

@@ -59,6 +59,12 @@
                 <div class="panel bot-panel">
                     <div class="panel-row">
                         <label>Name <input class="name-input" type="text" maxlength="16"></label>
+                        <label>Language
+                            <select class="lang-select">
+                                <option value="simple">Simple commands</option>
+                                <option value="js">JavaScript</option>
+                            </select>
+                        </label>
                         <label>Load an example
                             <select class="example-select"></select>
                         </label>
@@ -73,13 +79,78 @@
 
             <div class="panel help-panel hidden" data-panel="help">
                 <h2>How to program your robot</h2>
+                <p>Pick the <strong>Language</strong> in your robot's tab. <strong>Simple commands</strong> are
+                    explained first; <strong>JavaScript</strong>, for experienced programmers, is further down.</p>
+
+                <h3>Simple commands: how a turn works</h3>
+                <p>Write one command per line. Each turn, your program <strong>starts at the top</strong> and runs down the lines.
+                    Radar looks (<code>SCAN</code>) and checks (<code>IF</code>) don't use up your turn.
+                    The first <strong>action</strong> it reaches is what your robot does, and the turn is over.
+                    If it reaches the bottom without an action, the robot waits.</p>
+                <p>Lines starting with <code>#</code> are notes for people; the robot skips them. Capitals don't matter.</p>
+
+                <h3>Actions (the first one ends the turn)</h3>
+                <table>
+                    <tr><td><code>FORWARD</code></td><td>Move forward 1 square. Blocked if something's in the way.</td></tr>
+                    <tr><td><code>BACK</code></td><td>Move back 1 square.</td></tr>
+                    <tr><td><code>TURN LEFT 10</code></td><td>Turn left 10°. <code>TURN RIGHT 10</code> turns right. Up to 30° a turn; just <code>TURN LEFT</code> turns 30°.</td></tr>
+                    <tr><td><code>FIRE</code></td><td>Shoot straight ahead. Reaches 25 squares and hits a robot if it passes within 1 square of its middle. A hit takes 20 health off. Then 8 turns to reload.</td></tr>
+                    <tr><td><code>WAIT</code></td><td>Do nothing this turn.</td></tr>
+                </table>
+
+                <h3>Radar (up to 3 looks a turn)</h3>
+                <table>
+                    <tr><td><code>SCAN WIDE AHEAD</code></td><td>The wide radar: 90° wide, sees 15 squares.</td></tr>
+                    <tr><td><code>SCAN NARROW AHEAD</code></td><td>The narrow radar: a thin 10° beam that sees 45 squares.</td></tr>
+                    <tr><td><code>SCAN WIDE LEFT</code></td><td>Point it to your left. Also <code>RIGHT</code> and <code>BEHIND</code>.</td></tr>
+                    <tr><td><code>SCAN NARROW LEFT 20</code></td><td>Point it 20° to your left (or <code>RIGHT 20</code>).</td></tr>
+                </table>
+                <p>The radar remembers the nearest thing it saw (an enemy is always reported first), for the checks below.
+                    It doesn't say exactly where in the beam the enemy is: to aim well, peek a few degrees each side (see the Hunter example).</p>
+
+                <h3>Checks</h3>
+                <p><code>IF</code> <em>check</em> <code>THEN</code> <em>command</em>, or
+                    <code>IF</code> <em>check</em> <code>THEN</code> <em>command</em> <code>ELSE</code> <em>command</em></p>
+                <table>
+                    <tr><td><code>SEE ENEMY</code></td><td>The last radar look found the enemy. Also <code>SEE OBSTACLE</code>, <code>SEE WALL</code> (edge of the arena), <code>SEE NOTHING</code>.</td></tr>
+                    <tr><td><code>DISTANCE &lt; 25</code></td><td>How far away the last radar look's thing is. Also <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, <code>=</code>.</td></tr>
+                    <tr><td><code>READY</code></td><td>Reloaded and able to fire.</td></tr>
+                    <tr><td><code>BUMPED</code></td><td>The last move was blocked.</td></tr>
+                    <tr><td><code>HIT</code></td><td>Your robot was shot last turn.</td></tr>
+                    <tr><td><code>HEALTH &lt; 50</code></td><td>Your robot's health (starts at 100).</td></tr>
+                    <tr><td><code>CHANCE 20</code></td><td>True 20% of the time, at random.</td></tr>
+                    <tr><td><code>NOT</code>, <code>AND</code>, <code>OR</code></td><td><code>IF NOT SEE ENEMY THEN TURN RIGHT 10</code><br><code>IF SEE ENEMY AND READY THEN FIRE</code></td></tr>
+                </table>
+<pre>SCAN NARROW AHEAD
+IF SEE ENEMY AND READY AND DISTANCE &lt;= 25 THEN FIRE
+IF BUMPED THEN TURN RIGHT 30
+FORWARD</pre>
+
+                <h3>Jumping around</h3>
+                <p>A name with a colon marks a spot in your program. <code>GOTO</code> jumps to it.</p>
+<pre>SCAN NARROW AHEAD
+IF SEE ENEMY THEN GOTO attack
+FORWARD
+
+attack:
+FIRE</pre>
+                <p><code>SAY</code> writes a message under your program, like <code>SAY I see something</code> (it adds what the radar saw).</p>
+
+                <h3>Finding mistakes</h3>
+                <p>Mistakes show in red under your program with the line number, like
+                    <em>Line 4: I don't know the command "MOOVE". Did you mean MOVE?</em>
+                    Press <strong>Step</strong> to play one turn at a time: it shows which line chose each turn's action.
+                    On the arena, the coloured fans show where each robot pointed its radar that turn, and a line flashes when it fires.</p>
+
+                <details class="js-help">
+                    <summary><strong>JavaScript</strong> (for experienced programmers)</summary>
                 <p>Your program is written in <strong>JavaScript</strong>. It needs a function called
                     <code>onTurn(robot)</code>. The game calls it once every turn.</p>
                 <p>Each turn your robot can use its <strong>radar</strong> up to 3 times to look around,
                     then chooses <strong>one action</strong>: move, turn, fire or wait. Both robots act at the same
                     moment, then the next turn starts. If your program doesn't choose an action, the robot waits.</p>
 
-                <h3>Actions (choose one per turn)</h3>
+                <h4>Actions (choose one per turn)</h4>
                 <table>
                     <tr><td><code>robot.move(1)</code></td><td>Move forward 1 square (<code>move(-1)</code> backs up; up to 1 square a turn). Blocked if something's in the way.</td></tr>
                     <tr><td><code>robot.turn(30)</code></td><td>Turn right 30°. Use a minus number to turn left. Up to 30° a turn.</td></tr>
@@ -87,7 +158,7 @@
                     <tr><td><code>robot.wait()</code></td><td>Do nothing this turn.</td></tr>
                 </table>
 
-                <h3>Radar (up to 3 looks per turn)</h3>
+                <h4>Radar (up to 3 looks per turn)</h4>
                 <p><code>robot.scan(angle, kind)</code> looks in a direction and tells you the nearest thing it sees.</p>
                 <ul>
                     <li><code>angle</code>: where to point it, compared with where your robot faces.
@@ -103,7 +174,7 @@ if (look.what === 'enemy' &amp;&amp; look.distance &lt;= 25) {
   robot.fire();
 }</pre>
 
-                <h3>What your robot knows</h3>
+                <h4>What your robot knows</h4>
                 <table>
                     <tr><td><code>robot.x</code>, <code>robot.y</code></td><td>Where it is (0 to 100; x goes right, y goes down).</td></tr>
                     <tr><td><code>robot.heading</code></td><td>Which way it faces: 0 up, 90 right, 180 down, 270 left.</td></tr>
@@ -115,7 +186,7 @@ if (look.what === 'enemy' &amp;&amp; look.distance &lt;= 25) {
                     <tr><td><code>robot.scansLeft</code></td><td>Radar looks left this turn.</td></tr>
                 </table>
 
-                <h3>Remembering things</h3>
+                <h4>Remembering things</h4>
                 <p>Variables made <em>outside</em> <code>onTurn</code> keep their value from turn to turn:</p>
 <pre>let turnsSinceSeen = 0;   // remembered between turns
 
@@ -124,19 +195,21 @@ function onTurn(robot) {
   ...
 }</pre>
 
-                <h3>Finding mistakes</h3>
+                <h4>Finding mistakes</h4>
                 <p><code>robot.log('anything', value)</code> writes a message under your program, with the turn number.
                     Mistakes in your program show there in red, with the line number. Use <strong>Step</strong>
                     to play one turn at a time and watch what your robot does.</p>
                 <p>On the arena, the coloured fans show where each robot pointed its radar that turn,
                     and a line flashes when it fires.</p>
 
+                </details>
+
                 <h3>Winning</h3>
                 <p>Knock the other robot out. If both are still going after 3000 turns, the one with more health wins.</p>
-                <h3>Tip</h3>
-                <p>Every map is the same on both sides, turned around the middle. So your enemy starts at the
-                    mirror image of your starting spot: <code>x = 100 - robot.x</code>, <code>y = 100 - robot.y</code> on the first turn.
-                    The map number picks the map: use the same number to test changes to your program fairly.</p>
+                <h3>Tips</h3>
+                <p>The map number picks the map: use the same number to test changes to your program fairly.</p>
+                <p>Every map is the same on both sides, turned around the middle, so your enemy starts at the
+                    mirror image of your starting spot. (In JavaScript that's <code>100 - robot.x</code>, <code>100 - robot.y</code> on the first turn.)</p>
             </div>
         </section>
     </main>

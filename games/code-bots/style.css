@@ -324,6 +324,9 @@ main {
 .help-panel h3 { margin: 16px 0 6px; color: #f4b942; font-size: 15px; }
 .help-panel code { background: #0e1018; padding: 1px 5px; border-radius: 4px; color: #ffd38a; }
 .help-panel pre { background: #0e1018; padding: 8px 10px; border-radius: 6px; color: #e6e6e6; overflow-x: auto; }
+.help-panel h4 { margin: 14px 0 6px; color: #f4b942; font-size: 14px; }
+.help-panel details { margin-top: 18px; padding: 8px 10px; border: 1px solid #2b3047; border-radius: 8px; }
+.help-panel summary { cursor: pointer; color: #ff7a59; }
 .help-panel table { border-collapse: collapse; width: 100%; }
 .help-panel td { padding: 4px 6px; border-bottom: 1px solid #2b3047; vertical-align: top; }
 .help-panel td:first-child { white-space: nowrap; }

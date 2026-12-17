@@ -9,12 +9,13 @@
 //  Every turn the game sends what the arena looks like now; we run the
 //  player's onTurn(robot) and send back the one action it chose.
 // =============================================================
-importScripts('engine.js');
+importScripts('engine.js', 'simple.js');
 
 (() => {
     // Kept inside this wrapper, so the player's program can't peek at the map
     let grid = null;
-    let onTurn = null;
+    let onTurn = null;      // a JavaScript program
+    let simple = null;      // a simple-commands program
 
     // new Function() adds a few lines in front of the player's code, so
     // line numbers in error messages need adjusting to match the editor
@@ -33,7 +34,18 @@ importScripts('engine.js');
         try { return JSON.stringify(value); } catch { return String(value); }
     }
 
-    function load(code) {
+    function load(code, language) {
+        onTurn = null;
+        simple = null;
+        if (language === 'simple') {
+            try {
+                simple = simpleCompile(code);
+                if (!simple.steps.length) return 'Your program has no commands yet.';
+                return null;
+            } catch (error) {
+                return error.message;
+            }
+        }
         try {
             const make = new Function('"use strict";\n' + code + '\n;return typeof onTurn === "function" ? onTurn : null;');
             onTurn = make();
@@ -52,9 +64,15 @@ importScripts('engine.js');
         let action = null;
         let scansLeft = CB.SCANS_PER_TURN;
 
+        // Messages for the player, at most 20 a turn (so a runaway program can't flood the screen)
+        const note = (entry) => {
+            if (logs.length < 20) logs.push(entry);
+            else if (logs.length === 20) logs.push({ warn: true, text: '(more messages this turn were left out)' });
+        };
+
         const choose = (chosen) => {
             if (action) {
-                logs.push({ warn: true, text: `Only one action per turn: ${chosen.type}() was ignored because you already chose ${action.type}().` });
+                note({ warn: true, text: `Only one action per turn: ${chosen.type}() was ignored because you already chose ${action.type}().` });
                 return;
             }
             action = chosen;
@@ -74,11 +92,11 @@ importScripts('engine.js');
 
             scan(angle = 0, kind = 'wide') {
                 if (kind !== 'wide' && kind !== 'narrow') {
-                    logs.push({ warn: true, text: `scan(): the kind must be 'wide' or 'narrow', not ${show(kind)}. Using 'wide'.` });
+                    note({ warn: true, text: `scan(): the kind must be 'wide' or 'narrow', not ${show(kind)}. Using 'wide'.` });
                     kind = 'wide';
                 }
                 if (scansLeft <= 0) {
-                    logs.push({ warn: true, text: `No radar left this turn (${CB.SCANS_PER_TURN} looks per turn).` });
+                    note({ warn: true, text: `No radar left this turn (${CB.SCANS_PER_TURN} looks per turn).` });
                     return { what: 'nothing', distance: null };
                 }
                 scansLeft--;
@@ -91,25 +109,29 @@ importScripts('engine.js');
             fire() { choose({ type: 'fire' }); },
             wait() { choose({ type: 'wait' }); },
             log(...things) {
-                if (logs.length < 20) logs.push({ text: things.map(show).join(' ') });
+                note({ text: things.map(show).join(' ') });
             },
         });
 
-        if (onTurn) {
+        let actionLine = null;
+        if (simple) {
+            const done = simpleRunTurn(simple, robot, text => note({ warn: true, text }));
+            actionLine = done && done.line;
+        } else if (onTurn) {
             try {
                 onTurn(robot);
             } catch (error) {
-                logs.push({ error: true, text: explain(error) });
+                note({ error: true, text: explain(error) });
             }
         }
-        return { action: action || { type: 'wait' }, logs, scans };
+        return { action: action || { type: 'wait' }, actionLine, logs, scans };
     }
 
     self.onmessage = (e) => {
         const m = e.data;
         if (m.type === 'load') {
             grid = m.grid;
-            postMessage({ type: 'loaded', error: load(m.code) });
+            postMessage({ type: 'loaded', error: load(m.code, m.language) });
         } else if (m.type === 'turn') {
             postMessage({ type: 'turn', turn: m.state.turn, ...playTurn(m.state) });
         }

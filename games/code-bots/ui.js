@@ -46,28 +46,49 @@ BOTS.forEach((bot, i) => {
 
     const nameInput = panel.querySelector('.name-input');
     const code = panel.querySelector('.code');
+    const langSelect = panel.querySelector('.lang-select');
     const select = panel.querySelector('.example-select');
     const consoleBox = panel.querySelector('.console');
+    const me = { panel, nameInput, code, consoleBox, language: 'simple' };
+
+    // Each language keeps its own saved program
+    const codeKey = () => SAVE + 'code.' + i + '.' + me.language;
+    const save = () => localStorage.setItem(codeKey(), code.value);
+    function showLanguage(language) {
+        me.language = language;
+        langSelect.value = language;
+        localStorage.setItem(SAVE + 'lang.' + i, language);
+        const examples = EXAMPLES[language];
+        // (programs saved before there was a choice of language were JavaScript)
+        const old = language === 'js' ? localStorage.getItem(SAVE + 'code.' + i) : null;
+        code.value = localStorage.getItem(codeKey()) || old || examples[bot.defaultExample];
+        select.innerHTML = '';
+        select.appendChild(new Option('— choose —', ''));
+        Object.keys(examples).forEach(name => select.appendChild(new Option(name, name)));
+    }
 
     nameInput.value = localStorage.getItem(SAVE + 'name.' + i) || bot.defaultName;
-    code.value = localStorage.getItem(SAVE + 'code.' + i) || EXAMPLES[bot.defaultExample];
-
-    select.appendChild(new Option('— choose —', ''));
-    Object.keys(EXAMPLES).forEach(name => select.appendChild(new Option(name, name)));
+    showLanguage(localStorage.getItem(SAVE + 'lang.' + i) === 'js' ? 'js' : 'simple');
 
     nameInput.addEventListener('input', () => {
         localStorage.setItem(SAVE + 'name.' + i, nameInput.value);
         updateScoreboard();
     });
-    code.addEventListener('input', () => localStorage.setItem(SAVE + 'code.' + i, code.value));
+    code.addEventListener('input', save);
+    langSelect.addEventListener('change', () => {
+        save();
+        showLanguage(langSelect.value);
+        say(i, `Switched to ${langSelect.value === 'js' ? 'JavaScript' : 'simple commands'}. Press ⟲ Reset to use this program.`, 'info');
+    });
     select.addEventListener('change', () => {
         const name = select.value;
         select.value = '';
         if (!name) return;
-        if (code.value.trim() && code.value !== EXAMPLES[name]
+        const example = EXAMPLES[me.language][name];
+        if (code.value.trim() && code.value !== example
             && !confirm(`Replace ${botName(i)}'s program with the ${name} example?`)) return;
-        code.value = EXAMPLES[name];
-        localStorage.setItem(SAVE + 'code.' + i, code.value);
+        code.value = example;
+        save();
         say(i, `Loaded the ${name} example. Press ⟲ Reset to use it.`, 'info');
     });
     panel.querySelector('.clear-btn').addEventListener('click', () => { consoleBox.innerHTML = ''; });
@@ -78,10 +99,10 @@ BOTS.forEach((bot, i) => {
         e.preventDefault();
         const start = code.selectionStart, end = code.selectionEnd;
         code.setRangeText('  ', start, end, 'end');
-        localStorage.setItem(SAVE + 'code.' + i, code.value);
+        save();
     });
 
-    panels.push({ panel, nameInput, code, consoleBox });
+    panels.push(me);
 });
 
 function botName(i) {
@@ -149,7 +170,7 @@ function startBrain(i) {
             stopBrain(i, e.message || 'Your program could not start.');
             resolve();
         };
-        brain.worker.postMessage({ type: 'load', code: panels[i].code.value, grid: battle.map.grid });
+        brain.worker.postMessage({ type: 'load', code: panels[i].code.value, language: panels[i].language, grid: battle.map.grid });
     });
 }
 
@@ -224,6 +245,8 @@ async function playOneTurn() {
         if (!answer) return;
         actions[i] = answer.action;
         answer.logs.forEach(l => say(i, l.text, l.error ? 'error' : l.warn ? 'warn' : '', turn));
+        // Playing one turn at a time (Step): say which line chose the action
+        if (!battle.running && answer.actionLine) say(i, `line ${answer.actionLine}: ${describeAction(answer.action)}`, '', turn);
     });
 
     const happened = cbPlayTurn(battle.map.grid, battle.robots, actions);
@@ -235,6 +258,12 @@ async function playOneTurn() {
     updateScoreboard();
     if (battle.result) showResult();
     battle.busy = false;
+}
+
+function describeAction(a) {
+    if (a.type === 'move') return a.steps < 0 ? 'BACK' : 'FORWARD';
+    if (a.type === 'turn') return `TURN ${a.degrees < 0 ? 'LEFT' : 'RIGHT'} ${Math.abs(a.degrees)}`;
+    return a.type.toUpperCase();
 }
 
 async function run() {
