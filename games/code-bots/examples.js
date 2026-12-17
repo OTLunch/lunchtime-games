@@ -202,7 +202,7 @@ IF CHANCE 50 THEN TURN LEFT 30 ELSE TURN RIGHT 30
 # Each turn the program starts at the top and runs down until
 # it reaches an action. Actions:
 #   FORWARD   BACK   TURN LEFT 10   TURN RIGHT 10   FIRE   WAIT
-# Radar (up to 3 looks a turn):
+# Radar (up to 6 looks a turn):
 #   SCAN WIDE AHEAD    SCAN NARROW LEFT 20    ...
 # Checks:
 #   IF SEE ENEMY THEN FIRE

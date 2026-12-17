@@ -104,11 +104,11 @@
                     <tr><td><code>FORWARD</code></td><td>Move forward 1 square. Blocked if something's in the way.</td></tr>
                     <tr><td><code>BACK</code></td><td>Move back 1 square.</td></tr>
                     <tr><td><code>TURN LEFT 10</code></td><td>Turn left 10°. <code>TURN RIGHT 10</code> turns right. Up to 30° a turn; just <code>TURN LEFT</code> turns 30°.</td></tr>
-                    <tr><td><code>FIRE</code></td><td>Shoot straight ahead. Reaches 25 squares and hits a robot if it passes within 1 square of its middle. A hit takes 20 health off. Then 8 turns to reload.</td></tr>
+                    <tr><td><code>FIRE</code></td><td>Shoot straight ahead. Reaches 25 squares and hits a robot if it passes within 1 square of its middle. A hit takes 20 health off. Then 5 turns to reload.</td></tr>
                     <tr><td><code>WAIT</code></td><td>Do nothing this turn.</td></tr>
                 </table>
 
-                <h3>Radar (up to 3 looks a turn)</h3>
+                <h3>Radar (up to 6 looks a turn)</h3>
                 <table>
                     <tr><td><code>SCAN WIDE AHEAD</code></td><td>The wide radar: 90° wide, sees 15 squares.</td></tr>
                     <tr><td><code>SCAN NARROW AHEAD</code></td><td>The narrow radar: a thin 10° beam that sees 45 squares.</td></tr>
@@ -157,7 +157,7 @@ FIRE</pre>
                     <summary><strong>JavaScript</strong> (for experienced programmers)</summary>
                 <p>Your program is written in <strong>JavaScript</strong>. It needs a function called
                     <code>onTurn(robot)</code>. The game calls it once every turn.</p>
-                <p>Each turn your robot can use its <strong>radar</strong> up to 3 times to look around,
+                <p>Each turn your robot can use its <strong>radar</strong> up to 6 times to look around,
                     then chooses <strong>one action</strong>: move, turn, fire or wait. Both robots act at the same
                     moment, then the next turn starts. If your program doesn't choose an action, the robot waits.</p>
 
@@ -165,11 +165,11 @@ FIRE</pre>
                 <table>
                     <tr><td><code>robot.move(1)</code></td><td>Move forward 1 square (<code>move(-1)</code> backs up; up to 1 square a turn). Blocked if something's in the way.</td></tr>
                     <tr><td><code>robot.turn(30)</code></td><td>Turn right 30°. Use a minus number to turn left. Up to 30° a turn.</td></tr>
-                    <tr><td><code>robot.fire()</code></td><td>Shoot straight ahead. Reaches 25 squares, and hits a robot if it passes within 1 square of the robot's middle. A hit takes 20 health off. Then 8 turns to reload.</td></tr>
+                    <tr><td><code>robot.fire()</code></td><td>Shoot straight ahead. Reaches 25 squares, and hits a robot if it passes within 1 square of the robot's middle. A hit takes 20 health off. Then 5 turns to reload.</td></tr>
                     <tr><td><code>robot.wait()</code></td><td>Do nothing this turn.</td></tr>
                 </table>
 
-                <h4>Radar (up to 3 looks per turn)</h4>
+                <h4>Radar (up to 6 looks per turn)</h4>
                 <p><code>robot.scan(angle, kind)</code> looks in a direction and tells you the nearest thing it sees.</p>
                 <ul>
                     <li><code>angle</code>: where to point it, compared with where your robot faces.
