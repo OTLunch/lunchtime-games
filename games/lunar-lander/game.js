@@ -444,6 +444,13 @@ function updateStats() {
     document.getElementById('altitude').textContent = altitude;
     document.getElementById('velocity-x').textContent = xArrow + Math.abs(vx).toFixed(1);
     document.getElementById('velocity-y').textContent = yArrow + Math.abs(vy).toFixed(1);
+
+    // Colour each speed: green = safe to land, yellow = too fast,
+    // red = much too fast (over 3 times the limit). Rising is always safe.
+    const speedColor = speed => speed > SAFE_LANDING_SPEED * 3 ? '#ff4d4d'
+        : speed > SAFE_LANDING_SPEED ? '#ffd100' : '#00ff00';
+    document.getElementById('velocity-x').style.color = speedColor(Math.abs(vx));
+    document.getElementById('velocity-y').style.color = speedColor(vy);
     document.getElementById('fuel').textContent = '∞';
 }
 
