@@ -15,6 +15,7 @@ function newPilotStats() {
         crashes: 0,
         bestHorizontal: null,   // lowest sideways speed on a safe landing (ft/s)
         bestVertical: null,     // lowest downward speed on a safe landing (ft/s)
+        bestScore: null,        // highest score on a safe landing (saved since 2026-12-17)
     };
 }
 
@@ -33,12 +34,12 @@ async function addPilot(rawName) {
 
 // Save the result of one flight. Only safe landings can set a best speed.
 // Returns which personal bests were just beaten.
-async function recordFlight(name, { landed, horizontal, vertical }) {
+async function recordFlight(name, { landed, horizontal, vertical, score }) {
     // Keep one decimal place, the same as shown on screen
     horizontal = Math.round(horizontal * 10) / 10;
     vertical = Math.round(vertical * 10) / 10;
 
-    const result = { newBestHorizontal: false, newBestVertical: false };
+    const result = { newBestHorizontal: false, newBestVertical: false, newBestScore: false };
     await LunchtimePlayers.updateStats(LANDER_GAME_ID, name, saved => {
         const pilot = { ...newPilotStats(), ...saved };
         pilot.tries += 1;
@@ -51,6 +52,10 @@ async function recordFlight(name, { landed, horizontal, vertical }) {
             if (pilot.bestVertical === null || vertical < pilot.bestVertical) {
                 pilot.bestVertical = vertical;
                 result.newBestVertical = true;
+            }
+            if (pilot.bestScore === null || score > pilot.bestScore) {
+                pilot.bestScore = score;
+                result.newBestScore = true;
             }
         } else {
             pilot.crashes += 1;

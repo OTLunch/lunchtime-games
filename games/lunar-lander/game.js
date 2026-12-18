@@ -511,9 +511,13 @@ function checkLanding() {
     game.running = false;
     lander.altitude = groundUnderLander(); // rest on the ground
 
+    // Score for a safe landing: 1000 (the fuel bonus; fuel is unlimited, so always 1000)
+    // plus 100 for every ft/s under the limits, down and sideways. A perfect landing is 2000.
+    let score = null;
+
     if (onPad && !tooFastDown && !tooFastSideways) {
         game.landed = true;
-        const score = Math.round(game.fuel + (2 * SAFE_LANDING_SPEED - down - Math.abs(sideways)) * 100);
+        score = Math.round(game.fuel + (2 * SAFE_LANDING_SPEED - down - Math.abs(sideways)) * 100);
         game.message = {
             title: '🎉 CONGRATULATIONS! 🎉',
             detail: `Safe landing!  Score: ${score}`,
@@ -537,19 +541,20 @@ function checkLanding() {
     }
     // Speeds are left as they were at touchdown, so the header shows them too
     updateStats();
-    saveFlight(game.landed, Math.abs(sideways), down);
+    saveFlight(game.landed, Math.abs(sideways), down, game.landed ? score : null);
 }
 
 // Send the finished flight to the database, then celebrate any new best
-async function saveFlight(landed, horizontal, vertical) {
+async function saveFlight(landed, horizontal, vertical, score) {
     if (!currentPilot) return;
     const message = game.message;
     try {
-        const result = await recordFlight(currentPilot, { landed, horizontal, vertical });
+        const result = await recordFlight(currentPilot, { landed, horizontal, vertical, score });
         if (game.message !== message) return; // a new game already started
-        if (result.newBestHorizontal && result.newBestVertical) message.detail += '  ⭐ 2 new bests!';
-        else if (result.newBestHorizontal) message.detail += '  ⭐ Best horizontal!';
-        else if (result.newBestVertical) message.detail += '  ⭐ Best vertical!';
+        const bests = [result.newBestScore && 'score', result.newBestHorizontal && 'horizontal',
+            result.newBestVertical && 'vertical'].filter(Boolean);
+        if (bests.length > 1) message.detail += `  ⭐ ${bests.length} new bests!`;
+        else if (bests.length === 1) message.detail += `  ⭐ Best ${bests[0]}!`;
     } catch (error) {
         if (game.message === message) message.detail += '  (score not saved)';
         console.error('Could not save flight:', error);
@@ -743,7 +748,7 @@ function formatSpeed(value) {
     return value === null ? '—' : `${value.toFixed(1)} ft/s`;
 }
 
-// The six Top 5 lists. Each says who can appear, how to rank, and how to show the number.
+// The seven Top 5 lists. Each says who can appear, how to rank, and how to show the number.
 const TOP5_LISTS = [
     { title: 'Most Tries',          include: p => p.tries > 0,    value: p => p.tries,          higherIsBetter: true,  show: v => v },
     { title: 'Most Safe Landings',  include: p => p.landings > 0, value: p => p.landings,       higherIsBetter: true,  show: v => v },
@@ -751,6 +756,7 @@ const TOP5_LISTS = [
     { title: 'Best Safe %',         include: p => p.tries > 0,    value: p => safePercent(p),   higherIsBetter: true,  show: v => `${v.toFixed(0)}%` },
     { title: 'Best Horizontal',     include: p => p.landings > 0, value: p => p.bestHorizontal, higherIsBetter: false, show: v => `${v.toFixed(1)} ft/s` },
     { title: 'Best Vertical',       include: p => p.landings > 0, value: p => p.bestVertical,   higherIsBetter: false, show: v => `${v.toFixed(1)} ft/s` },
+    { title: 'Best Score',          include: p => p.bestScore !== null, value: p => p.bestScore, higherIsBetter: true, show: v => v },
 ];
 
 function renderTop5(pilots) {
@@ -818,6 +824,7 @@ async function showScoreboard() {
         const withLandings = pilots.filter(p => p.landings > 0);
         const bestH = Math.min(...withLandings.map(p => p.bestHorizontal));
         const bestV = Math.min(...withLandings.map(p => p.bestVertical));
+        const bestScore = Math.max(0, ...pilots.filter(p => p.bestScore !== null).map(p => p.bestScore));
         const bestPct = Math.max(0, ...pilots.filter(p => p.tries > 0).map(safePercent));
 
         pilots.forEach(p => {
@@ -830,6 +837,7 @@ async function showScoreboard() {
                 p.tries ? `${pct.toFixed(0)}%${pct === bestPct && pct > 0 ? ' ⭐' : ''}` : '—',
                 formatSpeed(p.bestHorizontal) + (p.landings && p.bestHorizontal === bestH ? ' ⭐' : ''),
                 formatSpeed(p.bestVertical) + (p.landings && p.bestVertical === bestV ? ' ⭐' : ''),
+                p.bestScore === null ? '—' : p.bestScore + (p.bestScore === bestScore ? ' ⭐' : ''),
             ];
             const tr = document.createElement('tr');
             if (p.name === currentPilot) tr.className = 'me';
